@@ -10,8 +10,8 @@
  *    - Uses twMerge to resolve Tailwind conflicts
  */
 
-import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 /**
  * Merges class names with Tailwind CSS conflict resolution

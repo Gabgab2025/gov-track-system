@@ -24,7 +24,7 @@ import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BudgetProjectsList } from '@/components/budget/projects-list';
-import { DollarSign, TrendingUp, Wallet, Activity, PieChart as PieChartIcon } from 'lucide-react';
+import { DollarSign, TrendingUp, Wallet, Activity } from 'lucide-react';
 import { BarChart, ProgressChart } from '@/components/ui/charts';
 
 /**

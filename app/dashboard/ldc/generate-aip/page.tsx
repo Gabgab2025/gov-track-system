@@ -10,28 +10,20 @@ export default async function GenerateAIPPage() {
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await supabase?.auth?.getUser();
 
   if (!user) {
     redirect('/auth/login');
   }
 
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
+  const { data: userProfile } = await supabase?.from('users')?.select('*')?.eq('id', user?.id)?.single();
 
   // Allow Development Council and System Administrators
   if (userProfile?.role !== 'Development_Council' && userProfile?.role !== 'System_Administrator') {
     redirect('/dashboard');
   }
 
-  const { data: prioritizedProjects } = await supabase
-    .from('projects')
-    .select('*')
-    .eq('status', 'Prioritized')
-    .order('created_at', { ascending: false });
+  const { data: prioritizedProjects } = await supabase?.from('projects')?.select('*')?.eq('status', 'Prioritized')?.order('created_at', { ascending: false });
 
   return (
     <div className="min-h-screen bg-background">

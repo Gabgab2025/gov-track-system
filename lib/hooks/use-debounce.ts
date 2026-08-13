@@ -9,8 +9,7 @@ import { useEffect, useState } from 'react';
  * This prevents excessive function calls during rapid input changes.
  * 
  * How it works:
- * 1. User types "r" → starts 300ms timer
- * 2. User types "o" (within 300ms) → cancels previous timer, starts new 300ms timer
+ * 1. User types "r" → starts 300ms timer * 2. User types"o" (within 300ms) → cancels previous timer, starts new 300ms timer
  * 3. User types "a" (within 300ms) → cancels previous timer, starts new 300ms timer
  * 4. User types "d" (within 300ms) → cancels previous timer, starts new 300ms timer
  * 5. User stops typing → after 300ms, value updates to "road"

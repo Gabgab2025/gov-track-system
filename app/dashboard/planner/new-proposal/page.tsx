@@ -11,17 +11,13 @@ export default async function NewProposalPage() {
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await supabase?.auth?.getUser();
 
   if (!user) {
     redirect('/auth/login');
   }
 
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
+  const { data: userProfile } = await supabase?.from('users')?.select('*')?.eq('id', user?.id)?.single();
 
   // Allow Planners and System Administrators
   if (userProfile?.role !== 'Planner' && userProfile?.role !== 'System_Administrator') {
@@ -29,7 +25,7 @@ export default async function NewProposalPage() {
   }
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
+    <DashboardLayout userRole={userProfile?.role} userEmail={user?.email}>
       <div className="space-y-6">
         <Link href="/dashboard/planner">
           <Button variant="ghost" className="gap-2">
@@ -43,7 +39,7 @@ export default async function NewProposalPage() {
           <p className="text-muted-foreground mt-2">Submit a new project proposal for review by the Development Council</p>
         </div>
 
-        <ProposalForm userId={user.id} />
+        <ProposalForm userId={user?.id} />
       </div>
     </DashboardLayout>
   );

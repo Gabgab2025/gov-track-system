@@ -6,43 +6,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Settings, 
-  Database, 
-  Shield, 
-  Bell, 
-  Mail, 
-  Globe, 
-  Lock,
-  Server,
-  FileText,
-  CheckCircle2,
-  AlertTriangle
-} from 'lucide-react';
+import { Settings, Database, Shield, Bell, Mail, Server, FileText, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 export default async function SystemSettings() {
   const supabase = await createClient();
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await supabase?.auth?.getUser();
 
   if (!user) {
     redirect('/auth/login');
   }
 
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
+  const { data: userProfile } = await supabase?.from('users')?.select('*')?.eq('id', user?.id)?.single();
 
   if (userProfile?.role !== 'System_Administrator') {
     redirect('/dashboard');
   }
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
+    <DashboardLayout userRole={userProfile?.role} userEmail={user?.email}>
       <div className="space-y-6">
         {/* Header */}
         <div>

@@ -13,6 +13,23 @@ interface Project {
   proposed_solution: string;
 }
 
+function generateAIPText(projects: Project[], totalBudget: number): string {
+  const year = new Date().getFullYear();
+  let text = `ANNUAL INVESTMENT PROGRAM (AIP)\nYear: ${year}\n\n`;
+  text += `Total Projects: ${projects.length}\n`;
+  text += `Total Budget: PHP ${totalBudget.toLocaleString('en-PH', { minimumFractionDigits: 2 })}\n`;
+  text += `Average Cost: PHP ${(totalBudget / projects.length).toLocaleString('en-PH', { minimumFractionDigits: 2 })}\n\n`;
+  text += `PROJECT DETAILS\n${'='.repeat(60)}\n\n`;
+  projects.forEach((project, index) => {
+    text += `${index + 1}. ${project.title}\n`;
+    text += `   Barangay: ${project.barangay}\n`;
+    text += `   Estimated Cost: PHP ${project.estimated_cost.toLocaleString('en-PH', { minimumFractionDigits: 2 })}\n`;
+    text += `   Problem: ${project.problem_description}\n`;
+    text += `   Solution: ${project.proposed_solution}\n\n`;
+  });
+  return text;
+}
+
 export function AIPDocument({ projects }: { projects: Project[] }) {
   const totalBudget = projects.reduce((sum, p) => sum + p.estimated_cost, 0);
 

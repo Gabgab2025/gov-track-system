@@ -105,7 +105,7 @@ export function TopNavbar() {
    * 
    * @type {number}
    */
-  const unreadCount = notifications.filter(n => n.unread).length;
+  const unreadCount = notifications?.filter(n => n?.unread)?.length;
 
   /**
    * Effect hook for hydration safety
@@ -142,7 +142,7 @@ export function TopNavbar() {
    * @returns {void}
    */
   const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, unread: false })));
+    setNotifications(notifications?.map(n => ({ ...n, unread: false })));
   };
 
   if (!mounted) {
@@ -215,25 +215,25 @@ export function TopNavbar() {
                   </div>
                 </div>
                 <div className="max-h-96 overflow-y-auto">
-                  {notifications.length === 0 ? (
+                  {notifications?.length === 0 ? (
                     <div className="p-8 text-center text-muted-foreground text-sm">
                       No notifications
                     </div>
                   ) : (
-                    notifications.map((notification) => (
+                    notifications?.map((notification) => (
                       <div
-                        key={notification.id}
+                        key={notification?.id}
                         className={`p-4 border-b hover:bg-accent/50 transition-colors cursor-pointer ${
-                          notification.unread ? "bg-blue-50/50 dark:bg-blue-950/20" : ""
+                          notification?.unread ? "bg-blue-50/50 dark:bg-blue-950/20" : ""
                         }`}
                       >
                         <div className="flex items-start gap-3">
-                          {notification.unread && (
+                          {notification?.unread && (
                             <div className="h-2 w-2 rounded-full bg-blue-600 mt-2 flex-shrink-0" />
                           )}
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">{notification.title}</p>
-                            <p className="text-xs text-muted-foreground mt-1">{notification.time}</p>
+                            <p className="text-sm font-medium">{notification?.title}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{notification?.time}</p>
                           </div>
                         </div>
                       </div>

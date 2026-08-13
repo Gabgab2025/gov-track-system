@@ -28,29 +28,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { 
-  Home, 
-  FolderKanban, 
-  Users, 
-  Settings, 
-  LogOut,
-  Menu,
-  X,
-  LayoutDashboard,
-  FileText,
-  DollarSign,
-  Gavel,
-  ClipboardCheck,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  ListChecks,
-  TrendingUp,
-  Briefcase,
-  Scale,
-  UserCog,
-  Bell
-} from 'lucide-react';
+import { FolderKanban, Users, Settings, LogOut, Menu, X, LayoutDashboard, FileText, DollarSign, Gavel, ClipboardCheck, Eye, ChevronLeft, ChevronRight, ListChecks, Briefcase, Bell } from 'lucide-react';
 
 /**
  * Props interface for the Sidebar component

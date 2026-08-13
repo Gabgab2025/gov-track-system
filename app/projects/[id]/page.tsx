@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { MapPin, DollarSign, User, Calendar, FileText, Users, Building2, TrendingUp, CheckCircle2, Clock, ArrowLeft } from 'lucide-react';
+import { MapPin, DollarSign, FileText, Building2, TrendingUp, CheckCircle2, Clock, ArrowLeft } from 'lucide-react';
 
 interface Project {
   id: string;

@@ -3,8 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { InProgressProjectsList } from '@/components/inspector/projects-list';
-import { BarChart, PieChart, ProgressChart } from '@/components/ui/charts';
-import { ClipboardCheck, AlertCircle, CheckCircle2, Wallet, TrendingUp, FileCheck } from 'lucide-react';
+import { BarChart, PieChart } from '@/components/ui/charts';
+import { AlertCircle, CheckCircle2, Wallet, TrendingUp, FileCheck } from 'lucide-react';
 
 export default async function InspectorDashboard() {
   const supabase = await createClient();

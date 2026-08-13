@@ -7,18 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  FileText, 
-  Gavel, 
-  CheckCircle, 
-  Clock, 
-  DollarSign,
-  Building2,
-  ArrowRight,
-  Trophy,
-  XCircle,
-  Loader2
-} from 'lucide-react';
+import { FileText, Gavel, CheckCircle, Building2, ArrowRight, Trophy, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 /**

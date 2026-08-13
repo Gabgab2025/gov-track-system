@@ -4,7 +4,7 @@ import { DashboardLayout } from '@/components/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BACProjectsList } from '@/components/bac/projects-list';
 import { BarChart, PieChart } from '@/components/ui/charts';
-import { Gavel, FileText, TrendingUp, Award, DollarSign, Building2 } from 'lucide-react';
+import { Gavel, FileText, Award, DollarSign, Building2 } from 'lucide-react';
 
 export default async function BACDashboard() {
   const supabase = await createClient();

@@ -20,7 +20,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, FolderKanban, Activity, Shield, TrendingUp, DollarSign, CheckCircle2, Clock } from 'lucide-react';
+import { Users, FolderKanban, Activity, Shield, TrendingUp, DollarSign, CheckCircle2 } from 'lucide-react';
 
 /**
  * Admin Dashboard Page Component
@@ -341,8 +341,7 @@ export default async function AdminDashboard() {
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           project.status === 'Completed' ? 'bg-green-100 text-green-800' :
                           project.status === 'In_Progress' ? 'bg-blue-100 text-blue-800' :
-                          project.status === 'Pending_Review' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
+                          project.status === 'Pending_Review'? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'
                         }`}>
                           {project.status.replace(/_/g, ' ')}
                         </span>

@@ -368,8 +368,7 @@ export default function NotificationsPage() {
               <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No notifications</h3>
               <p className="text-sm text-muted-foreground">
-                {filter === "unread" 
-                  ? "You're all caught up! No unread notifications."
+                {filter === "unread" ?"You're all caught up! No unread notifications."
                   : "You don't have any notifications yet."}
               </p>
             </div>

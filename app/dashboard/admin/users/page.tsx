@@ -2,9 +2,9 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+
 import { Button } from '@/components/ui/button';
-import { Users, UserPlus, Shield, Mail, Calendar, Activity } from 'lucide-react';
+import { Users, UserPlus, Shield, Mail, Activity } from 'lucide-react';
 import { UsersDataTable } from '@/components/admin/users-data-table';
 
 export default async function UsersManagement() {
@@ -151,8 +151,7 @@ export default async function UsersManagement() {
                         role === 'Budget_Officer' ? 'bg-green-500' :
                         role === 'BAC_Secretariat' ? 'bg-amber-500' :
                         role === 'Technical_Inspector' ? 'bg-cyan-500' :
-                        role === 'Contractor' ? 'bg-orange-500' :
-                        'bg-gray-500'
+                        role === 'Contractor'? 'bg-orange-500' : 'bg-gray-500'
                       }`} />
                       <span className="text-sm font-medium">{role.replace(/_/g, ' ')}</span>
                     </div>
@@ -167,8 +166,7 @@ export default async function UsersManagement() {
                             role === 'Budget_Officer' ? 'bg-green-500' :
                             role === 'BAC_Secretariat' ? 'bg-amber-500' :
                             role === 'Technical_Inspector' ? 'bg-cyan-500' :
-                            role === 'Contractor' ? 'bg-orange-500' :
-                            'bg-gray-500'
+                            role === 'Contractor'? 'bg-orange-500' : 'bg-gray-500'
                           }`}
                           style={{ width: `${((count / (allUsers?.length || 1)) * 100)}%` }}
                         />

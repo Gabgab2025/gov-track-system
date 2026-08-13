@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { MapPin, FileText, DollarSign, Zap, CheckCircle, Users, ArrowRight, TrendingUp, Shield, Clock } from 'lucide-react';
+import { MapPin, FileText, DollarSign, Zap, Users, ArrowRight, TrendingUp, Shield } from 'lucide-react';
 
 export default function LandingPage() {
   return (
@@ -32,7 +32,6 @@ export default function LandingPage() {
           </nav>
         </div>
       </header>
-
       {/* Hero Section with Gradient Background */}
       <section className="relative overflow-hidden">
         {/* Animated Background Gradient Orbs */}
@@ -101,7 +100,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
       {/* Features Section - More Visual */}
       <section className="container mx-auto px-4 py-20">
         <div className="text-center mb-16">
@@ -212,7 +210,6 @@ export default function LandingPage() {
           </Card>
         </div>
       </section>
-
       {/* How It Works - Timeline Style */}
       <section className="container mx-auto px-4 py-20">
         <div className="max-w-5xl mx-auto">
@@ -266,21 +263,21 @@ export default function LandingPage() {
                   description: "Citizens view all projects on the public portal with real-time status, budget, progress photos, and contractor information.",
                   color: "from-cyan-500 to-cyan-600"
                 }
-              ].map((step) => (
-                <div key={step.number} className="relative flex gap-8 group">
+              ]?.map((step) => (
+                <div key={step?.number} className="relative flex gap-8 group">
                   {/* Number Circle */}
-                  <div className={`flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center font-bold text-white shadow-lg z-10 group-hover:scale-125 transition-transform`}>
-                    {step.number}
+                  <div className={`flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br ${step?.color} flex items-center justify-center font-bold text-white shadow-lg z-10 group-hover:scale-125 transition-transform`}>
+                    {step?.number}
                   </div>
 
                   {/* Content Card */}
                   <div className="flex-1 pb-8">
                     <div className="bg-card border-2 rounded-xl p-6 shadow-lg group-hover:shadow-2xl group-hover:border-purple-500/50 transition-all duration-300">
                       <h4 className="text-xl font-bold text-foreground mb-2 flex items-center gap-2">
-                        {step.title}
+                        {step?.title}
                         <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-2 transition-transform" />
                       </h4>
-                      <p className="text-muted-foreground leading-relaxed">{step.description}</p>
+                      <p className="text-muted-foreground leading-relaxed">{step?.description}</p>
                     </div>
                   </div>
                 </div>
@@ -289,7 +286,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
       {/* CTA Section */}
       <section className="container mx-auto px-4 py-20">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 p-12 text-center shadow-2xl">
@@ -319,7 +315,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
       {/* Footer */}
       <footer className="border-t border-border/40 bg-muted/30 mt-20">
         <div className="container mx-auto px-4 py-12">
