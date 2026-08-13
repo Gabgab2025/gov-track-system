@@ -1,88 +1,37 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BACProjectsList } from '@/components/bac/projects-list';
 import { BarChart, PieChart } from '@/components/ui/charts';
-import { Gavel, FileText, Award, DollarSign, Building2 } from 'lucide-react';
+import { Gavel, FileText, Award, DollarSign } from 'lucide-react';
 
 export default async function BACDashboard() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
 
-  if (!user) {
-    redirect('/auth/login');
-  }
+  const { data: userProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
+  if (userProfile?.role !== 'BAC_Secretariat' && userProfile?.role !== 'System_Administrator') redirect('/dashboard');
 
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
+  const { data: fundedProjects } = await supabase.from('projects').select('id').eq('status', 'Funded');
+  const { data: biddingProjects } = await supabase.from('projects').select('id').eq('status', 'Open_For_Bidding');
+  const { data: totalBids } = await supabase.from('bids').select('id');
+  const { data: awardedProjects } = await supabase.from('projects').select('id').in('status', ['In_Progress', 'Completed']).not('contractor_id', 'is', null);
+  const { data: bidsByStatus } = await supabase.from('bids').select('is_winning_bid');
+  const { data: projectsByStatus } = await supabase.from('projects').select('status').in('status', ['Funded', 'Open_For_Bidding', 'In_Progress']);
+  const { data: bidInvitations } = await supabase.from('bid_invitations').select('id');
+  const { data: contractors } = await supabase.from('contractors').select('id').limit(100);
+  const { data: contractorBids } = await supabase.from('bids').select('contractor_id, contractors(company_name)');
 
-  // Allow BAC Secretariat and System Administrators
-  if (userProfile?.role !== 'BAC_Secretariat' && userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
-
-  // Fetch real statistics
-  const { data: fundedProjects } = await supabase
-    .from('projects')
-    .select('id')
-    .eq('status', 'Funded');
-
-  const { data: biddingProjects } = await supabase
-    .from('projects')
-    .select('id')
-    .eq('status', 'Open_For_Bidding');
-
-  const { data: totalBids } = await supabase
-    .from('bids')
-    .select('id');
-
-  const { data: awardedProjects } = await supabase
-    .from('projects')
-    .select('id')
-    .in('status', ['In_Progress', 'Completed'])
-    .not('contractor_id', 'is', null);
-
-  const { data: bidsByStatus } = await supabase
-    .from('bids')
-    .select('is_winning_bid');
-
-  const { data: projectsByStatus } = await supabase
-    .from('projects')
-    .select('status')
-    .in('status', ['Funded', 'Open_For_Bidding', 'In_Progress']);
-
-  const { data: contractors } = await supabase
-    .from('contractors')
-    .select('id, company_name')
-    .limit(10);
-
-  const { data: bidInvitations } = await supabase
-    .from('bid_invitations')
-    .select('id');
-
-  // Calculate statistics
   const fundedCount = fundedProjects?.length || 0;
   const biddingCount = biddingProjects?.length || 0;
   const totalBidsCount = totalBids?.length || 0;
   const awardedCount = awardedProjects?.length || 0;
-
-  // Bid status distribution
   const winningBids = bidsByStatus?.filter(b => b.is_winning_bid).length || 0;
   const losingBids = (bidsByStatus?.length || 0) - winningBids;
-  const bidStatusData = [
-    { label: 'Winning Bids', value: winningBids, color: '#10b981' },
-    { label: 'Other Bids', value: losingBids, color: '#6b7280' },
-  ];
 
-  // Project procurement status
-  const statusCounts = projectsByStatus?.reduce((acc: any, project) => {
+  const statusCounts = projectsByStatus?.reduce((acc: Record<string, number>, project) => {
     acc[project.status] = (acc[project.status] || 0) + 1;
     return acc;
   }, {}) || {};
@@ -93,12 +42,12 @@ export default async function BACDashboard() {
     { label: 'In Progress', value: statusCounts['In_Progress'] || 0 },
   ];
 
-  // Contractor participation (top 5)
-  const { data: contractorBids } = await supabase
-    .from('bids')
-    .select('contractor_id, contractors(company_name)');
+  const bidStatusData = [
+    { label: 'Winning Bids', value: winningBids, color: '#10b981' },
+    { label: 'Other Bids', value: losingBids, color: '#6b7280' },
+  ];
 
-  const contractorCounts = contractorBids?.reduce((acc: any, bid: any) => {
+  const contractorCounts = (contractorBids as any[])?.reduce((acc: Record<string, number>, bid: any) => {
     const name = bid.contractors?.company_name || 'Unknown';
     acc[name] = (acc[name] || 0) + 1;
     return acc;
@@ -110,187 +59,108 @@ export default async function BACDashboard() {
     .slice(0, 5);
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
-      <div className="space-y-6">
-        {/* Page Header */}
+    <DashboardLayout
+      userRole={userProfile?.role}
+      userEmail={user.email}
+      pageTitle="BAC Procurement Dashboard"
+      breadcrumb={[{ label: 'Home' }, { label: 'BAC' }]}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+        {/* Header */}
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">BAC Procurement Dashboard</h2>
-          <p className="text-muted-foreground mt-2">Manage bids, invitations, and contractor awards</p>
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: 0 }}>BAC Procurement Dashboard</h4>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Manage bids, invitations, and contractor awards</p>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid md:grid-cols-4 gap-4">
-          <Card className="relative overflow-hidden border-l-4 border-l-blue-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <DollarSign className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Funded Projects</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-blue-600 to-blue-800 bg-clip-text text-transparent">
-                {fundedCount}
+        {/* Stat Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
+          {[
+            { label: 'Funded Projects', value: fundedCount, sub: 'Ready for bidding', icon: DollarSign, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
+            { label: 'Open for Bidding', value: biddingCount, sub: 'Active bidding', icon: Gavel, color: '#fcb92c', bg: 'rgba(252,185,44,0.15)' },
+            { label: 'Total Bids', value: totalBidsCount, sub: 'All submissions', icon: FileText, color: '#4aa3ff', bg: 'rgba(74,163,255,0.15)' },
+            { label: 'Awarded', value: awardedCount, sub: 'Contractors assigned', icon: Award, color: '#1cbb8c', bg: 'rgba(28,187,140,0.15)' },
+          ].map(stat => (
+            <div key={stat.label} className="nz-card" style={{ padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <div>
+                  <p style={{ fontSize: 13, color: '#74788d', margin: 0, marginBottom: 8 }}>{stat.label}</p>
+                  <h4 style={{ fontSize: 22, fontWeight: 700, color: '#343a40', margin: 0 }}>{stat.value}</h4>
+                </div>
+                <div className="nz-icon-box" style={{ backgroundColor: stat.bg }}>
+                  <stat.icon size={22} style={{ color: stat.color }} />
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Ready for bidding</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-l-4 border-l-amber-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <Gavel className="h-16 w-16" />
+              <p style={{ fontSize: 12, color: '#74788d', margin: '8px 0 0' }}>{stat.sub}</p>
             </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Open for Bidding</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-amber-600 to-amber-800 bg-clip-text text-transparent">
-                {biddingCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Active bidding</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-l-4 border-l-purple-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <FileText className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Bids Received</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-purple-600 to-purple-800 bg-clip-text text-transparent">
-                {totalBidsCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">All submissions</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-l-4 border-l-green-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <Award className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Awarded</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-green-600 to-green-800 bg-clip-text text-transparent">
-                {awardedCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Contractors assigned</p>
-            </CardContent>
-          </Card>
+          ))}
         </div>
 
-        {/* Charts Row */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Procurement Status */}
-          <BarChart 
-            title="Procurement Status"
-            description="Projects by procurement stage"
-            data={procurementStatusData}
-          />
-
-          {/* Bid Success Rate */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-green-600" />
-                Bid Distribution
-              </CardTitle>
-              <CardDescription>Winning vs total bids</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <PieChart 
-                title="Bid Status"
-                data={bidStatusData}
-              />
-              <div className="mt-4 text-center">
-                <p className="text-sm text-muted-foreground">Win Rate</p>
-                <p className="text-2xl font-bold text-green-600">
+        {/* Charts */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Procurement Status</h5>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              <BarChart title="" description="" data={procurementStatusData} />
+            </div>
+          </div>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Bid Distribution</h5>
+              <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Winning vs total bids</p>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              <PieChart title="" data={bidStatusData} />
+              <div style={{ textAlign: 'center', marginTop: 12 }}>
+                <p style={{ fontSize: 12, color: '#74788d', margin: 0 }}>Win Rate</p>
+                <p style={{ fontSize: 20, fontWeight: 700, color: '#1cbb8c', margin: 0 }}>
                   {totalBidsCount > 0 ? ((winningBids / totalBidsCount) * 100).toFixed(1) : 0}%
                 </p>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+        </div>
+
+        {/* Key Metrics */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+          {[
+            { label: 'Total Bid Invitations', value: bidInvitations?.length || 0, sub: 'Published invitations', color: '#5664d2' },
+            { label: 'Registered Contractors', value: contractors?.length || 0, sub: 'Active contractors', color: '#1cbb8c' },
+            { label: 'Bid Success Rate', value: `${totalBidsCount > 0 ? ((winningBids / totalBidsCount) * 100).toFixed(1) : 0}%`, sub: 'Winning bids ratio', color: '#fcb92c' },
+          ].map(metric => (
+            <div key={metric.label} className="nz-card" style={{ padding: 20 }}>
+              <p style={{ fontSize: 13, color: '#74788d', margin: 0, marginBottom: 8 }}>{metric.label}</p>
+              <h4 style={{ fontSize: 22, fontWeight: 700, color: metric.color, margin: 0 }}>{metric.value}</h4>
+              <p style={{ fontSize: 12, color: '#74788d', margin: '4px 0 0' }}>{metric.sub}</p>
+            </div>
+          ))}
         </div>
 
         {/* Contractor Participation */}
         {contractorParticipation.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-purple-600" />
-                Top Contractor Participation
-              </CardTitle>
-              <CardDescription>Most active contractors by bid submissions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <BarChart 
-                title="Contractor Participation"
-                data={contractorParticipation} 
-              />
-            </CardContent>
-          </Card>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Top Contractor Participation</h5>
+              <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Most active contractors by bid submissions</p>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              <BarChart title="" data={contractorParticipation} />
+            </div>
+          </div>
         )}
 
-        {/* Key Metrics */}
-        <div className="grid md:grid-cols-3 gap-4">
-          <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Total Bid Invitations</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{bidInvitations?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Published invitations</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Registered Contractors</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{contractors?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Active contractors</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Avg Bids per Project</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {(biddingCount + fundedCount) > 0 
-                  ? (totalBidsCount / (biddingCount + fundedCount)).toFixed(1)
-                  : '0'}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Competition level</p>
-            </CardContent>
-          </Card>
+        {/* Projects Table */}
+        <div className="nz-card">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+            <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Projects for Procurement</h5>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Manage bid invitations and awards</p>
+          </div>
+          <div style={{ padding: '16px 20px' }}>
+            <BACProjectsList />
+          </div>
         </div>
-
-        {/* Funded Projects Ready for Bidding */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Funded Projects Ready for Bidding</CardTitle>
-            <CardDescription>Create bid invitations for these projects</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BACProjectsList status="Funded" stage="ready_for_bidding" />
-          </CardContent>
-        </Card>
-
-        {/* Projects Open for Bidding */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects Open for Bidding</CardTitle>
-            <CardDescription>Monitor bids and manage submissions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BACProjectsList status="Open_For_Bidding" stage="bidding_open" />
-          </CardContent>
-        </Card>
       </div>
     </DashboardLayout>
   );

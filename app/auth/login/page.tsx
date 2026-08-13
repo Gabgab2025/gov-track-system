@@ -4,99 +4,56 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, Check, Mail, ArrowLeft } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AlertCircle, Check, Mail, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
-/**
- * LoginPage - Handles user authentication with forgot password functionality
- * 
- * @description This component provides:
- * - Email/password login form
- * - Forgot password flow with email reset link
- * - Form validation and error handling
- * 
- * @returns {JSX.Element} The login page with forgot password modal
- */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  
-  // Forgot password state
+  const [showPassword, setShowPassword] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
-  
+
   const router = useRouter();
   const supabase = createClient();
 
-  /**
-   * Handles user sign in with email and password
-   * @param {React.FormEvent} e - Form submission event
-   */
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        setError(error.message);
-      } else {
-        router.push('/dashboard');
-      }
-    } catch (err) {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setError(error.message);
+      else router.push('/dashboard');
+    } catch {
       setError('An unexpected error occurred');
     } finally {
       setLoading(false);
     }
   }
 
-  /**
-   * Handles password reset request
-   * Sends a password reset email to the user via Supabase Auth
-   * 
-   * @param {React.FormEvent} e - Form submission event
-   */
   async function handleForgotPassword(e: React.FormEvent) {
     e.preventDefault();
     setResetError(null);
     setResetLoading(true);
-
     try {
-      // Get the site URL for the redirect - use callback route for proper token exchange
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-      
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: `${siteUrl}/auth/callback?type=recovery`,
       });
-
-      if (error) {
-        setResetError(error.message);
-      } else {
-        setResetSuccess(true);
-      }
-    } catch (err) {
+      if (error) setResetError(error.message);
+      else setResetSuccess(true);
+    } catch {
       setResetError('An unexpected error occurred');
     } finally {
       setResetLoading(false);
     }
   }
 
-  /**
-   * Resets the forgot password form state
-   */
   function handleBackToLogin() {
     setShowForgotPassword(false);
     setResetEmail('');
@@ -104,175 +61,249 @@ export default function LoginPage() {
     setResetError(null);
   }
 
-  // Forgot Password View
+  const inputStyle = {
+    width: '100%', height: 40,
+    border: '1px solid #e8ecf4', borderRadius: 4,
+    padding: '0 12px', fontSize: 13.3, color: '#505d69',
+    backgroundColor: '#fff', outline: 'none',
+    boxSizing: 'border-box' as const,
+    transition: 'border-color 0.15s',
+  };
+
+  const labelStyle = {
+    display: 'block', fontSize: 13, fontWeight: 500 as const,
+    color: '#343a40', marginBottom: 6,
+  };
+
   if (showForgotPassword) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">B</span>
-              </div>
-              <h1 className="text-2xl font-bold">BuildTrack-LGU</h1>
+      <div
+        style={{
+          minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backgroundColor: '#f1f5f7', fontFamily: 'Nunito, sans-serif', padding: '20px',
+        }}
+      >
+        <div style={{ width: '100%', maxWidth: 440 }}>
+          {/* Logo */}
+          <div style={{ textAlign: 'center', marginBottom: 32 }}>
+            <div
+              style={{
+                width: 48, height: 48, borderRadius: 8,
+                backgroundColor: '#252b3b',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 12px',
+              }}
+            >
+              <span style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>BT</span>
             </div>
-            <CardTitle>Reset Password</CardTitle>
-            <CardDescription>
-              {resetSuccess 
-                ? 'Check your email for the reset link'
-                : 'Enter your email to receive a password reset link'
-              }
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            <h1 style={{ fontSize: 22, fontWeight: 700, color: '#343a40', margin: 0 }}>BuildTrack-LGU</h1>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Philippine LGU Project Tracking System</p>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: '#fff', borderRadius: 4,
+              boxShadow: 'rgba(0,0,0,0.08) 0px 2px 4px 0px',
+              padding: 32,
+            }}
+          >
+            <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: '0 0 4px' }}>Reset Password</h4>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 24px' }}>
+              {resetSuccess ? 'Check your email for the reset link' : 'Enter your email to receive a password reset link'}
+            </p>
+
             {resetSuccess ? (
-              <div className="space-y-4">
-                <Alert className="border-green-200 bg-green-50">
-                  <Check className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-800">
-                    We've sent a password reset link to <strong>{resetEmail}</strong>. 
-                    Please check your inbox and spam folder.
-                  </AlertDescription>
-                </Alert>
-                
-                <div className="text-center text-sm text-muted-foreground">
-                  <p>Didn't receive the email?</p>
-                  <Button 
-                    variant="link" 
-                    className="p-0 h-auto text-primary"
-                    onClick={() => setResetSuccess(false)}
-                  >
-                    Try again
-                  </Button>
-                </div>
-
-                <Button 
-                  variant="outline" 
-                  className="w-full"
-                  onClick={handleBackToLogin}
+              <div>
+                <div
+                  style={{
+                    backgroundColor: 'rgba(28,187,140,0.1)', border: '1px solid rgba(28,187,140,0.3)',
+                    borderRadius: 4, padding: '12px 16px', marginBottom: 20,
+                    display: 'flex', alignItems: 'flex-start', gap: 10,
+                  }}
                 >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Login
-                </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleForgotPassword} className="space-y-4">
-                {resetError && (
-                  <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>{resetError}</AlertDescription>
-                  </Alert>
-                )}
-
-                <div>
-                  <label className="text-sm font-medium text-foreground">Email Address</label>
-                  <div className="relative mt-1">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      type="email"
-                      placeholder="user@example.com"
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      className="pl-10"
-                      required
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Enter the email address associated with your account
+                  <Check size={16} style={{ color: '#1cbb8c', flexShrink: 0, marginTop: 1 }} />
+                  <p style={{ fontSize: 13, color: '#1cbb8c', margin: 0 }}>
+                    We&apos;ve sent a reset link to <strong>{resetEmail}</strong>. Check your inbox.
                   </p>
                 </div>
-
-                <Button type="submit" className="w-full" disabled={resetLoading}>
-                  {resetLoading ? 'Sending...' : 'Send Reset Link'}
-                </Button>
-
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  className="w-full"
+                <button
                   onClick={handleBackToLogin}
+                  style={{
+                    width: '100%', height: 40, backgroundColor: '#5664d2', color: '#fff',
+                    border: 'none', borderRadius: 4, fontSize: 14, fontWeight: 500,
+                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  }}
                 >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Login
-                </Button>
+                  <ArrowLeft size={15} /> Back to Login
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotPassword}>
+                {resetError && (
+                  <div
+                    style={{
+                      backgroundColor: 'rgba(255,61,96,0.1)', border: '1px solid rgba(255,61,96,0.3)',
+                      borderRadius: 4, padding: '10px 14px', marginBottom: 16,
+                      display: 'flex', alignItems: 'center', gap: 8,
+                    }}
+                  >
+                    <AlertCircle size={14} style={{ color: '#ff3d60' }} />
+                    <span style={{ fontSize: 13, color: '#ff3d60' }}>{resetError}</span>
+                  </div>
+                )}
+                <div style={{ marginBottom: 20 }}>
+                  <label style={labelStyle}>Email Address</label>
+                  <div style={{ position: 'relative' }}>
+                    <Mail size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#74788d' }} />
+                    <input
+                      type="email" placeholder="user@example.com"
+                      value={resetEmail} onChange={e => setResetEmail(e.target.value)}
+                      required style={{ ...inputStyle, paddingLeft: 32 }}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit" disabled={resetLoading}
+                  style={{
+                    width: '100%', height: 40, backgroundColor: '#5664d2', color: '#fff',
+                    border: 'none', borderRadius: 4, fontSize: 14, fontWeight: 500,
+                    cursor: resetLoading ? 'not-allowed' : 'pointer', marginBottom: 12,
+                    opacity: resetLoading ? 0.7 : 1,
+                  }}
+                >
+                  {resetLoading ? 'Sending...' : 'Send Reset Link'}
+                </button>
+                <button
+                  type="button" onClick={handleBackToLogin}
+                  style={{
+                    width: '100%', height: 40, backgroundColor: 'transparent', color: '#74788d',
+                    border: '1px solid #e8ecf4', borderRadius: 4, fontSize: 13, fontWeight: 500,
+                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  }}
+                >
+                  <ArrowLeft size={14} /> Back to Login
+                </button>
               </form>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
 
-  // Main Login View
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">B</span>
-            </div>
-            <h1 className="text-2xl font-bold">BuildTrack-LGU</h1>
+    <div
+      style={{
+        minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        backgroundColor: '#f1f5f7', fontFamily: 'Nunito, sans-serif', padding: '20px',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: 440 }}>
+        {/* Logo */}
+        <div style={{ textAlign: 'center', marginBottom: 32 }}>
+          <div
+            style={{
+              width: 48, height: 48, borderRadius: 8,
+              backgroundColor: '#252b3b',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              margin: '0 auto 12px',
+            }}
+          >
+            <span style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>BT</span>
           </div>
-          <CardTitle>Login</CardTitle>
-          <CardDescription>Sign in to your account</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSignIn} className="space-y-4">
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: '#343a40', margin: 0 }}>BuildTrack-LGU</h1>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Philippine LGU Project Tracking System</p>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: '#fff', borderRadius: 4,
+            boxShadow: 'rgba(0,0,0,0.08) 0px 2px 4px 0px',
+            padding: 32,
+          }}
+        >
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: '0 0 4px' }}>Welcome Back!</h4>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 24px' }}>Sign in to continue to BuildTrack-LGU</p>
+
+          <form onSubmit={handleSignIn}>
             {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+              <div
+                style={{
+                  backgroundColor: 'rgba(255,61,96,0.1)', border: '1px solid rgba(255,61,96,0.3)',
+                  borderRadius: 4, padding: '10px 14px', marginBottom: 16,
+                  display: 'flex', alignItems: 'center', gap: 8,
+                }}
+              >
+                <AlertCircle size={14} style={{ color: '#ff3d60' }} />
+                <span style={{ fontSize: 13, color: '#ff3d60' }}>{error}</span>
+              </div>
             )}
 
-            <div>
-              <label className="text-sm font-medium text-foreground">Email</label>
-              <Input
-                type="email"
-                placeholder="user@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+            <div style={{ marginBottom: 16 }}>
+              <label style={labelStyle}>Email</label>
+              <input
+                type="email" placeholder="user@example.com"
+                value={email} onChange={e => setEmail(e.target.value)}
+                required style={inputStyle}
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-foreground">Password</label>
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>Password</label>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowForgotPassword(true);
-                    setResetEmail(email); // Pre-fill with login email if entered
-                  }}
-                  className="text-sm text-primary hover:underline"
+                  onClick={() => { setShowForgotPassword(true); setResetEmail(email); }}
+                  style={{ fontSize: 12, color: '#5664d2', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >
                   Forgot password?
                 </button>
               </div>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter password"
+                  value={password} onChange={e => setPassword(e.target.value)}
+                  required style={{ ...inputStyle, paddingRight: 40 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                    background: 'none', border: 'none', cursor: 'pointer', color: '#74788d', padding: 0,
+                  }}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <button
+              type="submit" disabled={loading}
+              style={{
+                width: '100%', height: 40, backgroundColor: '#5664d2', color: '#fff',
+                border: 'none', borderRadius: 4, fontSize: 14, fontWeight: 500,
+                cursor: loading ? 'not-allowed' : 'pointer', marginBottom: 16,
+                opacity: loading ? 0.7 : 1, transition: 'opacity 0.15s',
+              }}
+            >
               {loading ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </form>
+            </button>
 
-          <p className="text-center text-sm text-muted-foreground mt-4">
-            Don't have an account?{' '}
-            <Link href="/auth/sign-up" className="text-primary hover:underline">
-              Sign up
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
+            <p style={{ textAlign: 'center', fontSize: 13, color: '#74788d', margin: 0 }}>
+              Don&apos;t have an account?{' '}
+              <Link href="/auth/sign-up" style={{ color: '#5664d2', textDecoration: 'none', fontWeight: 500 }}>
+                Register
+              </Link>
+            </p>
+          </form>
+        </div>
+
+        <p style={{ textAlign: 'center', fontSize: 12, color: '#74788d', marginTop: 20 }}>
+          2024 © BuildTrack-LGU. Philippine Local Government Unit
+        </p>
+      </div>
     </div>
   );
 }

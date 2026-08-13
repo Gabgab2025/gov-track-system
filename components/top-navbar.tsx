@@ -1,198 +1,102 @@
 "use client";
 
-/**
- * @fileoverview Top navigation bar component with notifications and theme toggle
- * 
- * This component handles the top navigation including notifications dropdown,
- * theme switching, and account menu.
- * 
- * @description DSA Overview:
- * 
- * 1. **Array Filter**: Counting unread notifications
- *    - Time Complexity: O(n) where n = number of notifications
- *    - Space Complexity: O(k) where k = unread count (for filter result)
- * 
- * 2. **Array Map**: Transforming notification states
- *    - Time Complexity: O(n) where n = number of notifications
- *    - Space Complexity: O(n) for new array
- * 
- * 3. **Array Iteration**: Rendering notification list
- *    - Time Complexity: O(n) where n = notifications
- */
+import { Bell, Search, Settings, User, LogOut, ChevronDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
+import { useRouter } from 'next/navigation';
 
-import { Bell, Moon, Sun, User, LogOut, Settings } from "lucide-react";
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-
-/**
- * Top navigation bar component
- * 
- * @component
- * @description Displays system header with notifications, theme toggle, and account menu.
- * 
- * **DSA Implementations:**
- * 
- * 1. **unreadCount - Array Filter**
- *    - Algorithm: Linear search with filter
- *    - Time Complexity: O(n) where n = total notifications
- *    - Code: `notifications.filter(n => n.unread).length`
- *    - How it works:
- *      - Iterates through all notifications
- *      - Returns count of items where unread === true
- * 
- * 2. **markAllAsRead() - Array Map**
- *    - Algorithm: Linear transformation
- *    - Time Complexity: O(n) where n = total notifications
- *    - Space Complexity: O(n) for new array (immutable update)
- *    - Code: `notifications.map(n => ({ ...n, unread: false }))`
- *    - How it works:
- *      - Creates new array with all notifications marked as read
- *      - Uses spread operator for immutability (React best practice)
- * 
- * 3. **Notification Rendering - Array Iteration**
- *    - Algorithm: Linear iteration with map
- *    - Time Complexity: O(n) for rendering
- *    - Renders each notification as a list item
- * 
- * @returns {JSX.Element | null} Rendered navbar or null if not mounted
- * 
- * @example
- * // Usage in layout:
- * <TopNavbar />
- */
 export function TopNavbar() {
-  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
-  
-  /**
-   * Notifications state array
-   * 
-   * @description Data Structure: Array of notification objects
-   * - Each object has: id, title, time, unread (boolean)
-   * - Array allows O(n) iteration for filtering/mapping
-   * - Object properties allow O(1) access to individual fields
-   */
+  const [searchValue, setSearchValue] = useState('');
+  const router = useRouter();
+  const supabase = createClient();
+
   const [notifications, setNotifications] = useState([
-    { id: 1, title: "New project proposal submitted", time: "5 min ago", unread: true },
-    { id: 2, title: "Budget allocation approved", time: "1 hour ago", unread: true },
-    { id: 3, title: "Milestone completed", time: "2 hours ago", unread: false },
-    { id: 4, title: "New bid submission", time: "3 hours ago", unread: false },
+    { id: 1, title: 'New project proposal submitted', time: '5 min ago', unread: true, type: 'info' },
+    { id: 2, title: 'Budget allocation approved', time: '1 hour ago', unread: true, type: 'success' },
+    { id: 3, title: 'Milestone completed', time: '2 hours ago', unread: false, type: 'success' },
+    { id: 4, title: 'New bid submission received', time: '3 hours ago', unread: false, type: 'warning' },
   ]);
 
-  /**
-   * Count of unread notifications
-   * 
-   * @description DSA: Array Filter (Linear Search)
-   * 
-   * Algorithm: Filter then count
-   * Time Complexity: O(n) where n = total notifications
-   * Space Complexity: O(k) where k = number of unread items
-   * 
-   * How it works:
-   * 1. filter() iterates through all notifications - O(n)
-   * 2. For each item, checks if n.unread === true - O(1)
-   * 3. Returns new array of matching items
-   * 4. .length returns count - O(1)
-   * 
-   * Total: O(n) + O(1) = O(n)
-   * 
-   * Alternative considered:
-   * - Manual loop with counter: Same O(n) but less readable
-   * - Reduce: Same O(n), more complex for simple counting
-   * 
-   * @type {number}
-   */
   const unreadCount = notifications?.filter(n => n?.unread)?.length;
 
-  /**
-   * Effect hook for hydration safety
-   * 
-   * @description Ensures component only renders on client
-   * DSA: None (lifecycle management)
-   * Time Complexity: O(1)
-   */
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  /**
-   * Marks all notifications as read
-   * 
-   * @function markAllAsRead
-   * @description Transforms all notification objects to set unread = false
-   * 
-   * DSA: Array Map (Linear Transformation)
-   * Time Complexity: O(n) where n = number of notifications
-   * Space Complexity: O(n) - creates new array (immutable update)
-   * 
-   * How it works:
-   * 1. map() iterates through all notifications - O(n)
-   * 2. For each notification, creates new object with spread - O(1)
-   * 3. Overwrites unread property with false - O(1)
-   * 4. Returns new array with all items transformed
-   * 
-   * Why immutable update:
-   * - React requires new reference to detect state changes
-   * - Spread operator ({ ...n, unread: false }) creates shallow copy
-   * - Triggers re-render with updated state
-   * 
-   * @returns {void}
-   */
   const markAllAsRead = () => {
     setNotifications(notifications?.map(n => ({ ...n, unread: false })));
   };
 
-  if (!mounted) {
-    return null;
-  }
+  const handleLogout = async () => {
+    await supabase?.auth?.signOut();
+    router?.push('/auth/login');
+  };
+
+  if (!mounted) return null;
 
   return (
-    <div className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-      <div className="flex h-16 items-center justify-between px-6">
-        {/* Left side - System name */}
-        <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-            <span className="text-white font-bold text-sm">BT</span>
-          </div>
-          <div>
-            <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              BuildTrack-LGU
-            </h1>
-            <p className="text-xs text-muted-foreground">Project Tracking System</p>
+    <header
+      className="sticky top-0 z-30 flex-shrink-0"
+      style={{
+        height: '70px',
+        backgroundColor: '#ffffff',
+        borderBottom: '1px solid #e8ecf4',
+        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
+      }}
+    >
+      <div className="flex items-center justify-between h-full px-6">
+        {/* Left: Search */}
+        <div className="flex items-center gap-4">
+          <div className="relative hidden md:block">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2"
+              style={{ color: '#74788d' }}
+            />
+            <input
+              type="text"
+              placeholder="Search..."
+              value={searchValue}
+              onChange={e => setSearchValue(e?.target?.value)}
+              className="nz-search-input"
+              style={{ width: 220 }}
+            />
           </div>
         </div>
 
-        {/* Right side - Actions */}
-        <div className="flex items-center gap-2">
-          {/* Theme Toggle */}
-          <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="relative h-10 w-10 rounded-lg border bg-background/50 hover:bg-accent transition-all duration-200 flex items-center justify-center group"
-            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-          >
-            {theme === "dark" ? (
-              <Sun className="h-5 w-5 text-yellow-500 group-hover:rotate-90 transition-transform duration-300" />
-            ) : (
-              <Moon className="h-5 w-5 text-blue-600 group-hover:-rotate-12 transition-transform duration-300" />
-            )}
-          </button>
+        {/* Right: Actions */}
+        <div className="flex items-center gap-1">
 
           {/* Notifications */}
           <div className="relative">
             <button
-              onClick={() => {
-                setShowNotifications(!showNotifications);
-                setShowAccountMenu(false);
+              onClick={() => { setShowNotifications(!showNotifications); setShowAccountMenu(false); }}
+              className="relative flex items-center justify-center rounded transition-colors"
+              style={{
+                width: 40, height: 40,
+                color: '#74788d',
+                backgroundColor: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
               }}
-              className="relative h-10 w-10 rounded-lg border bg-background/50 hover:bg-accent transition-all duration-200 flex items-center justify-center group"
-              title="Notifications"
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+              onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
-              <Bell className="h-5 w-5 group-hover:scale-110 transition-transform duration-200" />
+              <Bell size={20} />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-gradient-to-br from-red-500 to-pink-600 text-white text-xs font-bold flex items-center justify-center animate-pulse">
+                <span
+                  className="absolute top-1 right-1 flex items-center justify-center text-white font-bold"
+                  style={{
+                    width: 16, height: 16,
+                    borderRadius: '50%',
+                    backgroundColor: '#ff3d60',
+                    fontSize: 10,
+                  }}
+                >
                   {unreadCount}
                 </span>
               )}
@@ -200,50 +104,83 @@ export function TopNavbar() {
 
             {/* Notifications Dropdown */}
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 rounded-xl border bg-card shadow-2xl overflow-hidden animate-in slide-in-from-top-5 duration-200">
-                <div className="p-4 border-b bg-gradient-to-r from-blue-500/10 to-purple-500/10">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-sm">Notifications</h3>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={markAllAsRead}
-                        className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-                      >
-                        Mark all as read
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="max-h-96 overflow-y-auto">
-                  {notifications?.length === 0 ? (
-                    <div className="p-8 text-center text-muted-foreground text-sm">
-                      No notifications
-                    </div>
-                  ) : (
-                    notifications?.map((notification) => (
-                      <div
-                        key={notification?.id}
-                        className={`p-4 border-b hover:bg-accent/50 transition-colors cursor-pointer ${
-                          notification?.unread ? "bg-blue-50/50 dark:bg-blue-950/20" : ""
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          {notification?.unread && (
-                            <div className="h-2 w-2 rounded-full bg-blue-600 mt-2 flex-shrink-0" />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">{notification?.title}</p>
-                            <p className="text-xs text-muted-foreground mt-1">{notification?.time}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))
+              <div
+                className="absolute right-0 mt-1 overflow-hidden"
+                style={{
+                  width: 320,
+                  backgroundColor: '#ffffff',
+                  borderRadius: 4,
+                  boxShadow: '0 2px 20px rgba(0,0,0,0.12)',
+                  border: '1px solid #e8ecf4',
+                  zIndex: 1000,
+                }}
+              >
+                <div
+                  className="flex items-center justify-between px-4 py-3"
+                  style={{ borderBottom: '1px solid #e8ecf4' }}
+                >
+                  <h6 className="font-semibold m-0" style={{ fontSize: 14, color: '#343a40' }}>
+                    Notifications
+                  </h6>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={markAllAsRead}
+                      style={{ fontSize: 12, color: '#5664d2', background: 'none', border: 'none', cursor: 'pointer' }}
+                    >
+                      Mark all as read
+                    </button>
                   )}
+                </div>
+                <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+                  {notifications?.map(n => (
+                    <div
+                      key={n?.id}
+                      className="flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors"
+                      style={{
+                        borderBottom: '1px solid #f1f5f7',
+                        backgroundColor: n?.unread ? 'rgba(86,100,210,0.04)' : 'transparent',
+                      }}
+                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+                      onMouseLeave={e => (e.currentTarget.style.backgroundColor = n?.unread ? 'rgba(86,100,210,0.04)' : 'transparent')}
+                    >
+                      <div
+                        className="flex-shrink-0 flex items-center justify-center rounded-full mt-0.5"
+                        style={{
+                          width: 32, height: 32,
+                          backgroundColor: n?.type === 'success' ? 'rgba(28,187,140,0.15)' :
+                            n?.type === 'warning' ? 'rgba(252,185,44,0.15)' : 'rgba(86,100,210,0.15)',
+                        }}
+                      >
+                        <Bell size={14} style={{
+                          color: n?.type === 'success' ? '#1cbb8c' :
+                            n?.type === 'warning' ? '#fcb92c' : '#5664d2'
+                        }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="m-0 font-medium" style={{ fontSize: 13, color: '#343a40' }}>{n?.title}</p>
+                        <p className="m-0" style={{ fontSize: 12, color: '#74788d', marginTop: 2 }}>{n?.time}</p>
+                      </div>
+                      {n?.unread && (
+                        <div
+                          className="flex-shrink-0 rounded-full mt-2"
+                          style={{ width: 6, height: 6, backgroundColor: '#5664d2' }}
+                        />
+                      )}
+                    </div>
+                  ))}
                 </div>
                 <Link
                   href="/dashboard/notifications"
-                  className="block p-3 text-center text-sm text-blue-600 hover:bg-accent border-t font-medium"
                   onClick={() => setShowNotifications(false)}
+                  className="flex items-center justify-center py-2.5 font-medium no-underline transition-colors"
+                  style={{
+                    fontSize: 13,
+                    color: '#5664d2',
+                    borderTop: '1px solid #e8ecf4',
+                    backgroundColor: 'transparent',
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
                 >
                   View all notifications
                 </Link>
@@ -251,52 +188,112 @@ export function TopNavbar() {
             )}
           </div>
 
-          {/* Account Menu */}
+          {/* Settings icon */}
+          <Link
+            href="/dashboard/admin/settings"
+            className="flex items-center justify-center rounded transition-colors no-underline"
+            style={{
+              width: 40, height: 40,
+              color: '#74788d',
+              backgroundColor: 'transparent',
+            }}
+            onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <Settings size={20} />
+          </Link>
+
+          {/* Divider */}
+          <div style={{ width: 1, height: 24, backgroundColor: '#e8ecf4', margin: '0 4px' }} />
+
+          {/* User Account */}
           <div className="relative">
             <button
-              onClick={() => {
-                setShowAccountMenu(!showAccountMenu);
-                setShowNotifications(false);
+              onClick={() => { setShowAccountMenu(!showAccountMenu); setShowNotifications(false); }}
+              className="flex items-center gap-2 rounded px-2 py-1 transition-colors"
+              style={{
+                backgroundColor: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
               }}
-              className="relative h-10 px-3 rounded-lg border bg-background/50 hover:bg-accent transition-all duration-200 flex items-center gap-2 group"
-              title="Account"
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+              onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
-              <div className="h-7 w-7 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                <User className="h-4 w-4 text-white" />
+              <div
+                className="flex items-center justify-center rounded-full"
+                style={{
+                  width: 36, height: 36,
+                  backgroundColor: '#5664d2',
+                  color: '#ffffff',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  flexShrink: 0,
+                }}
+              >
+                <User size={16} />
               </div>
-              <span className="text-sm font-medium hidden md:inline">Admin</span>
+              <div className="hidden md:block text-left">
+                <p className="m-0 font-semibold" style={{ fontSize: 13, color: '#343a40', lineHeight: 1.3 }}>Admin</p>
+                <p className="m-0" style={{ fontSize: 11, color: '#74788d', lineHeight: 1.3 }}>System Admin</p>
+              </div>
+              <ChevronDown size={14} style={{ color: '#74788d' }} />
             </button>
 
             {/* Account Dropdown */}
             {showAccountMenu && (
-              <div className="absolute right-0 mt-2 w-56 rounded-xl border bg-card shadow-2xl overflow-hidden animate-in slide-in-from-top-5 duration-200">
-                <div className="p-4 border-b bg-gradient-to-r from-blue-500/10 to-purple-500/10">
-                  <p className="font-semibold text-sm">System Administrator</p>
-                  <p className="text-xs text-muted-foreground">admin@buildtrack.gov</p>
+              <div
+                className="absolute right-0 mt-1 overflow-hidden"
+                style={{
+                  width: 200,
+                  backgroundColor: '#ffffff',
+                  borderRadius: 4,
+                  boxShadow: '0 2px 20px rgba(0,0,0,0.12)',
+                  border: '1px solid #e8ecf4',
+                  zIndex: 1000,
+                }}
+              >
+                <div className="px-4 py-3" style={{ borderBottom: '1px solid #e8ecf4' }}>
+                  <p className="m-0 font-semibold" style={{ fontSize: 13, color: '#343a40' }}>Admin User</p>
+                  <p className="m-0" style={{ fontSize: 12, color: '#74788d' }}>System Administrator</p>
                 </div>
-                <div className="p-2">
-                  <Link
-                    href="/dashboard/admin/settings"
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent transition-colors"
-                    onClick={() => setShowAccountMenu(false)}
-                  >
-                    <Settings className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Settings</span>
-                  </Link>
-                  <Link
-                    href="/auth/logout"
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 transition-colors"
-                    onClick={() => setShowAccountMenu(false)}
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span className="text-sm">Logout</span>
-                  </Link>
-                </div>
+                <Link
+                  href="/dashboard/admin/settings"
+                  onClick={() => setShowAccountMenu(false)}
+                  className="flex items-center gap-2 px-4 py-2.5 no-underline transition-colors"
+                  style={{ fontSize: 13, color: '#505d69' }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+                >
+                  <Settings size={14} style={{ color: '#74788d' }} />
+                  Settings
+                </Link>
+                <div style={{ borderTop: '1px solid #e8ecf4' }} />
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 w-full px-4 py-2.5 transition-colors"
+                  style={{
+                    fontSize: 13, color: '#ff3d60',
+                    backgroundColor: 'transparent', border: 'none', cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#fff5f7')}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+                >
+                  <LogOut size={14} />
+                  Logout
+                </button>
               </div>
             )}
           </div>
         </div>
       </div>
-    </div>
+      {/* Click outside to close dropdowns */}
+      {(showNotifications || showAccountMenu) && (
+        <div
+          className="fixed inset-0 z-20"
+          onClick={() => { setShowNotifications(false); setShowAccountMenu(false); }}
+        />
+      )}
+    </header>
   );
 }

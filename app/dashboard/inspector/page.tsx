@@ -1,68 +1,32 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { InProgressProjectsList } from '@/components/inspector/projects-list';
 import { BarChart, PieChart } from '@/components/ui/charts';
-import { AlertCircle, CheckCircle2, Wallet, TrendingUp, FileCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Wallet, TrendingUp } from 'lucide-react';
 
 export default async function InspectorDashboard() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
 
-  if (!user) {
-    redirect('/auth/login');
-  }
+  const { data: userProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
+  if (userProfile?.role !== 'Technical_Inspector' && userProfile?.role !== 'System_Administrator') redirect('/dashboard');
 
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
+  const { data: inProgressProjects } = await supabase.from('projects').select('id, estimated_cost, amount_disbursed').eq('status', 'In_Progress');
+  const { data: completedProjects } = await supabase.from('projects').select('id').eq('status', 'Completed');
+  const { data: pendingUpdates } = await supabase.from('project_updates').select('id').eq('is_pending_approval', true);
+  const { data: milestones } = await supabase.from('milestones').select('id, status, project_id');
+  const { data: allProjects } = await supabase.from('projects').select('id, project_category').eq('status', 'In_Progress');
 
-  // Allow Technical Inspectors and System Administrators
-  if (userProfile?.role !== 'Technical_Inspector' && userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
-
-  // Fetch real statistics
-  const { data: inProgressProjects } = await supabase
-    .from('projects')
-    .select('id, estimated_cost, amount_disbursed')
-    .eq('status', 'In_Progress');
-
-  const { data: completedProjects } = await supabase
-    .from('projects')
-    .select('id')
-    .eq('status', 'Completed');
-
-  const { data: pendingUpdates } = await supabase
-    .from('project_updates')
-    .select('id')
-    .eq('is_pending_approval', true);
-
-  const { data: milestones } = await supabase
-    .from('milestones')
-    .select('id, status, project_id');
-
-  const { data: allProjects } = await supabase
-    .from('projects')
-    .select('id, project_category')
-    .eq('status', 'In_Progress');
-
-  // Calculate statistics
   const inProgressCount = inProgressProjects?.length || 0;
   const completedCount = completedProjects?.length || 0;
   const pendingCount = pendingUpdates?.length || 0;
-  
   const totalEstimated = inProgressProjects?.reduce((sum, p) => sum + (Number(p.estimated_cost) || 0), 0) || 0;
   const totalDisbursed = inProgressProjects?.reduce((sum, p) => sum + (Number(p.amount_disbursed) || 0), 0) || 0;
 
-  // Milestone status distribution
-  const milestoneStatusCounts = milestones?.reduce((acc: any, m) => {
+  const milestoneStatusCounts = milestones?.reduce((acc: Record<string, number>, m) => {
     acc[m.status] = (acc[m.status] || 0) + 1;
     return acc;
   }, {}) || {};
@@ -74,201 +38,119 @@ export default async function InspectorDashboard() {
     { label: 'Delayed', value: milestoneStatusCounts['Delayed'] || 0 },
   ];
 
-  // Project category distribution
-  const categoryCounts = allProjects?.reduce((acc: any, p) => {
+  const categoryCounts = allProjects?.reduce((acc: Record<string, number>, p) => {
     acc[p.project_category] = (acc[p.project_category] || 0) + 1;
     return acc;
   }, {}) || {};
 
   const categoryData = Object.entries(categoryCounts).map(([label, value]) => ({
-    label,
-    value: value as number,
-    color: getCategoryColor(label),
+    label, value: value as number,
   }));
 
-  function getCategoryColor(category: string): string {
-    const colors: Record<string, string> = {
-      Infrastructure: '#3b82f6',
-      Education: '#10b981',
-      Health: '#ef4444',
-      Agriculture: '#f59e0b',
-      Social_Welfare: '#8b5cf6',
-      Environment: '#06b6d4',
-    };
-    return colors[category] || '#6b7280';
-  }
+  const disbursementRate = totalEstimated > 0 ? (totalDisbursed / totalEstimated) * 100 : 0;
+  const completionRate = (milestones?.length || 0) > 0
+    ? ((milestoneStatusCounts['Completed'] || 0) / (milestones?.length || 1) * 100)
+    : 0;
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
-      <div className="space-y-6">
-        {/* Page Header */}
+    <DashboardLayout
+      userRole={userProfile?.role}
+      userEmail={user.email}
+      pageTitle="Technical Inspector Dashboard"
+      breadcrumb={[{ label: 'Home' }, { label: 'Inspector' }]}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+        {/* Header */}
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Technical Inspector Dashboard</h2>
-          <p className="text-muted-foreground mt-2">Monitor project progress, approve updates, and manage milestones</p>
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: 0 }}>Technical Inspector Dashboard</h4>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Monitor project progress, approve updates, and manage milestones</p>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid md:grid-cols-4 gap-4">
-          <Card className="relative overflow-hidden border-l-4 border-l-blue-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <TrendingUp className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">In Progress</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-blue-600 to-blue-800 bg-clip-text text-transparent">
-                {inProgressCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Active projects</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-l-4 border-l-amber-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <AlertCircle className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Pending Approvals</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-amber-600 to-amber-800 bg-clip-text text-transparent">
-                {pendingCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Updates to review</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-l-4 border-l-green-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <CheckCircle2 className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Completed</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-green-600 to-green-800 bg-clip-text text-transparent">
-                {completedCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Finished projects</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-l-4 border-l-purple-500">
-            <div className="absolute top-4 right-4 opacity-10">
-              <Wallet className="h-16 w-16" />
-            </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Disbursed</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold bg-gradient-to-br from-purple-600 to-purple-800 bg-clip-text text-transparent">
-                ₱{(totalDisbursed / 1000000).toFixed(1)}M
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">From ₱{(totalEstimated / 1000000).toFixed(1)}M total</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Charts Row */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Milestone Status */}
-          <BarChart 
-            title="Milestone Status Distribution"
-            description="Progress tracking across all milestones"
-            data={milestoneStatusData}
-          />
-
-          {/* Project Categories */}
-          <PieChart 
-            title="Projects by Category"
-            description="Active projects distribution"
-            data={categoryData}
-          />
-        </div>
-
-        {/* Progress Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Overall Disbursement Progress</CardTitle>
-            <CardDescription>Total amount disbursed vs estimated budget</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-end gap-2">
-                <div className="text-4xl font-bold">₱{(totalDisbursed / 1000000).toFixed(1)}M</div>
-                <div className="text-2xl text-muted-foreground pb-1">/ ₱{(totalEstimated / 1000000).toFixed(1)}M</div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Progress</span>
-                  <span className="font-medium">
-                    {totalEstimated > 0 ? ((totalDisbursed / totalEstimated) * 100).toFixed(1) : 0}%
-                  </span>
+        {/* Stat Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
+          {[
+            { label: 'In Progress', value: inProgressCount, sub: 'Active projects', icon: TrendingUp, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
+            { label: 'Pending Approvals', value: pendingCount, sub: 'Updates to review', icon: AlertCircle, color: '#fcb92c', bg: 'rgba(252,185,44,0.15)' },
+            { label: 'Completed', value: completedCount, sub: 'Finished projects', icon: CheckCircle2, color: '#1cbb8c', bg: 'rgba(28,187,140,0.15)' },
+            { label: 'Total Disbursed', value: `₱${(totalDisbursed / 1000000).toFixed(1)}M`, sub: `From ₱${(totalEstimated / 1000000).toFixed(1)}M total`, icon: Wallet, color: '#4aa3ff', bg: 'rgba(74,163,255,0.15)', isText: true },
+          ].map(stat => (
+            <div key={stat.label} className="nz-card" style={{ padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <div>
+                  <p style={{ fontSize: 13, color: '#74788d', margin: 0, marginBottom: 8 }}>{stat.label}</p>
+                  <h4 style={{ fontSize: stat.isText ? 18 : 22, fontWeight: 700, color: '#343a40', margin: 0 }}>{stat.value}</h4>
                 </div>
-                <div className="h-3 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all bg-gradient-to-r from-purple-500 to-purple-600"
-                    style={{ width: `${totalEstimated > 0 ? (totalDisbursed / totalEstimated) * 100 : 0}%` }}
-                  />
+                <div className="nz-icon-box" style={{ backgroundColor: stat.bg }}>
+                  <stat.icon size={22} style={{ color: stat.color }} />
                 </div>
               </div>
+              <p style={{ fontSize: 12, color: '#74788d', margin: '8px 0 0' }}>{stat.sub}</p>
             </div>
-          </CardContent>
-        </Card>
+          ))}
+        </div>
+
+        {/* Charts */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Milestone Status</h5>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              <BarChart title="" description="" data={milestoneStatusData} />
+            </div>
+          </div>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Projects by Category</h5>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              <PieChart title="" description="" data={categoryData} />
+            </div>
+          </div>
+        </div>
+
+        {/* Disbursement Progress */}
+        <div className="nz-card" style={{ padding: 20 }}>
+          <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: '0 0 16px' }}>Overall Disbursement Progress</h5>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
+            <span style={{ fontSize: 28, fontWeight: 700, color: '#343a40' }}>₱{(totalDisbursed / 1000000).toFixed(1)}M</span>
+            <span style={{ fontSize: 16, color: '#74788d' }}>/ ₱{(totalEstimated / 1000000).toFixed(1)}M</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <span style={{ fontSize: 13, color: '#74788d' }}>Progress</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#343a40' }}>{disbursementRate.toFixed(1)}%</span>
+          </div>
+          <div style={{ height: 8, backgroundColor: '#f1f5f7', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${disbursementRate}%`, backgroundColor: '#5664d2', borderRadius: 4, transition: 'width 0.3s' }} />
+          </div>
+        </div>
 
         {/* Additional Metrics */}
-        <div className="grid md:grid-cols-3 gap-4">
-          <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Total Milestones</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{milestones?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Across all projects</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {(milestones?.length || 0) > 0 
-                  ? ((milestoneStatusCounts['Completed'] || 0) / (milestones?.length || 1) * 100).toFixed(1)
-                  : 0}%
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Milestones completed</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Delayed Milestones</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-amber-600">
-                {milestoneStatusCounts['Delayed'] || 0}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Requires attention</p>
-            </CardContent>
-          </Card>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+          {[
+            { label: 'Total Milestones', value: milestones?.length || 0, sub: 'Across all projects', color: '#5664d2' },
+            { label: 'Completion Rate', value: `${completionRate.toFixed(1)}%`, sub: 'Milestones completed', color: '#1cbb8c' },
+            { label: 'Delayed Milestones', value: milestoneStatusCounts['Delayed'] || 0, sub: 'Need attention', color: '#ff3d60' },
+          ].map(metric => (
+            <div key={metric.label} className="nz-card" style={{ padding: 20 }}>
+              <p style={{ fontSize: 13, color: '#74788d', margin: 0, marginBottom: 8 }}>{metric.label}</p>
+              <h4 style={{ fontSize: 22, fontWeight: 700, color: metric.color, margin: 0 }}>{metric.value}</h4>
+              <p style={{ fontSize: 12, color: '#74788d', margin: '4px 0 0' }}>{metric.sub}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Projects Under Implementation */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileCheck className="h-5 w-5 text-blue-600" />
-              Projects Under Implementation
-            </CardTitle>
-            <CardDescription>Monitor progress and manage milestones</CardDescription>
-          </CardHeader>
-          <CardContent>
+        {/* Projects Table */}
+        <div className="nz-card">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+            <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Active Projects</h5>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Projects currently in progress</p>
+          </div>
+          <div style={{ padding: '16px 20px' }}>
             <InProgressProjectsList />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

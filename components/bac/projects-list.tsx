@@ -3,11 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { FileText, Gavel, ArrowUpDown } from 'lucide-react';
-import { DataTable } from '@/components/ui/data-table';
-import { ColumnDef } from '@tanstack/react-table';
+import { FileText, Gavel, Loader2 } from 'lucide-react';
 
 interface Project {
   id: string;
@@ -18,100 +14,31 @@ interface Project {
   created_at: string;
 }
 
-export function BACProjectsList({ status, stage }: { status: string; stage: string }) {
+const getStatusBadge = (status: string) => {
+  const map: Record<string, string> = {
+    'Funded': 'badge-soft-success',
+    'Open_For_Bidding': 'badge-soft-warning',
+    'In_Progress': 'badge-soft-primary',
+  };
+  return map[status] || 'badge-soft-secondary';
+};
+
+export function BACProjectsList({ status, stage }: { status?: string; stage?: string }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState('funded');
   const supabase = createClient();
-
-  const columns: ColumnDef<Project>[] = [
-    {
-      accessorKey: "title",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Title
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
-    },
-    {
-      accessorKey: "barangay",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Barangay
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
-    },
-    {
-      accessorKey: "approved_budget_amount",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Budget
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
-      cell: ({ row }) => {
-        const amount = parseFloat(row.getValue("approved_budget_amount"))
-        return new Intl.NumberFormat("en-PH", {
-          style: "currency",
-          currency: "PHP",
-        }).format(amount)
-      },
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const status = row.getValue("status") as string
-        return (
-          <Badge className="bg-blue-100 text-blue-800">
-            {status.replace(/_/g, ' ')}
-          </Badge>
-        )
-      },
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => {
-        const project = row.original
-        return stage === 'ready_for_bidding' ? (
-          <Link href={`/dashboard/bac/create-invitation/${project.id}`}>
-            <Button variant="ghost" size="sm" className="gap-2">
-              <FileText className="w-4 h-4" />
-              Create Invitation
-            </Button>
-          </Link>
-        ) : (
-          <Link href={`/dashboard/bac/manage-bids/${project.id}`}>
-            <Button variant="ghost" size="sm" className="gap-2">
-              <Gavel className="w-4 h-4" />
-              Manage Bids
-            </Button>
-          </Link>
-        )
-      },
-    },
-  ];
 
   useEffect(() => {
     async function fetchProjects() {
       try {
+        const statusFilter = status || (activeTab === 'funded' ? 'Funded' : 'Open_For_Bidding');
         const { data, error } = await supabase
           .from('projects')
           .select('id, title, barangay, approved_budget_amount, status, created_at')
-          .eq('status', status)
+          .in('status', ['Funded', 'Open_For_Bidding', 'In_Progress'])
           .order('created_at', { ascending: false });
-
         if (error) throw error;
         setProjects(data || []);
       } catch (err) {
@@ -120,24 +47,138 @@ export function BACProjectsList({ status, stage }: { status: string; stage: stri
         setLoading(false);
       }
     }
-
     fetchProjects();
-  }, [status, supabase]);
+  }, [status, activeTab]);
+
+  const filtered = projects.filter(p =>
+    p.title?.toLowerCase().includes(search.toLowerCase()) ||
+    p.barangay?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const formatDate = (dateStr: string) => {
+    try {
+      return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch { return dateStr; }
+  };
 
   if (loading) {
-    return <div className="text-center py-8 text-muted-foreground">Loading projects...</div>;
-  }
-
-  if (projects.length === 0) {
-    return <div className="text-center py-8 text-muted-foreground">No projects found</div>;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px', gap: 8 }}>
+        <Loader2 size={18} style={{ color: '#74788d', animation: 'spin 1s linear infinite' }} />
+        <span style={{ fontSize: 13, color: '#74788d' }}>Loading projects...</span>
+      </div>
+    );
   }
 
   return (
-    <DataTable
-      columns={columns}
-      data={projects}
-      searchKey="title"
-      searchPlaceholder="Search projects..."
-    />
+    <div>
+      {/* Tabs */}
+      <div style={{ borderBottom: '1px solid #e8ecf4', marginBottom: 16 }}>
+        <div className="nz-nav-tabs" style={{ marginBottom: 0, borderBottom: 'none' }}>
+          {[
+            { key: 'funded', label: 'Ready for Bidding' },
+            { key: 'bidding', label: 'Open for Bidding' },
+            { key: 'all', label: 'All Projects' },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`nz-nav-tab ${activeTab === tab.key ? 'active' : ''}`}
+              style={{ background: 'none', border: 'none' }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Search */}
+      <div style={{ marginBottom: 16 }}>
+        <input
+          type="text"
+          placeholder="Search projects..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{
+            border: '1px solid #e8ecf4', borderRadius: 4,
+            padding: '6px 12px', fontSize: 13, color: '#505d69',
+            backgroundColor: '#fff', outline: 'none', width: 240,
+          }}
+        />
+      </div>
+
+      <div style={{ overflowX: 'auto' }}>
+        <table className="nz-table" style={{ width: '100%' }}>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Barangay</th>
+              <th>Budget</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered
+              .filter(p => {
+                if (activeTab === 'funded') return p.status === 'Funded';
+                if (activeTab === 'bidding') return p.status === 'Open_For_Bidding';
+                return true;
+              })
+              .map(project => (
+                <tr key={project.id}>
+                  <td>
+                    <p style={{ margin: 0, fontWeight: 500, color: '#343a40', fontSize: 13 }}>{project.title}</p>
+                  </td>
+                  <td style={{ color: '#74788d', fontSize: 13 }}>{project.barangay}</td>
+                  <td style={{ fontWeight: 500, color: '#343a40', fontSize: 13 }}>
+                    ₱{(project.approved_budget_amount || 0).toLocaleString('en-PH')}
+                  </td>
+                  <td>
+                    <span className={getStatusBadge(project.status)}>
+                      {project.status?.replace(/_/g, ' ')}
+                    </span>
+                  </td>
+                  <td style={{ color: '#74788d', fontSize: 13 }}>{formatDate(project.created_at)}</td>
+                  <td>
+                    {project.status === 'Funded' ? (
+                      <Link
+                        href={`/dashboard/bac/create-invitation/${project.id}`}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 4,
+                          fontSize: 12, color: '#5664d2', textDecoration: 'none',
+                          padding: '4px 10px', borderRadius: 4,
+                          border: '1px solid rgba(86,100,210,0.3)',
+                          backgroundColor: 'rgba(86,100,210,0.05)',
+                        }}
+                      >
+                        <FileText size={12} /> Create Invitation
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/dashboard/bac/manage-bids/${project.id}`}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 4,
+                          fontSize: 12, color: '#fcb92c', textDecoration: 'none',
+                          padding: '4px 10px', borderRadius: 4,
+                          border: '1px solid rgba(252,185,44,0.3)',
+                          backgroundColor: 'rgba(252,185,44,0.05)',
+                        }}
+                      >
+                        <Gavel size={12} /> Manage Bids
+                      </Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+
+      {filtered.length === 0 && (
+        <div style={{ textAlign: 'center', padding: '24px', color: '#74788d', fontSize: 13 }}>No projects found</div>
+      )}
+    </div>
   );
 }

@@ -3,11 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Eye, ArrowUpDown } from 'lucide-react';
-import { DataTable } from '@/components/ui/data-table';
-import { ColumnDef } from '@tanstack/react-table';
+import { Eye, Loader2 } from 'lucide-react';
 
 interface Proposal {
   id: string;
@@ -18,119 +14,22 @@ interface Proposal {
   created_at: string;
 }
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'Pending_Review':
-      return 'bg-yellow-100 text-yellow-800';
-    case 'Prioritized':
-      return 'bg-blue-100 text-blue-800';
-    case 'Funded':
-      return 'bg-green-100 text-green-800';
-    case 'In_Progress':
-      return 'bg-purple-100 text-purple-800';
-    case 'Completed':
-      return 'bg-emerald-100 text-emerald-800';
-    default:
-      return 'bg-gray-100 text-gray-800';
-  }
+const getStatusBadge = (status: string) => {
+  const map: Record<string, string> = {
+    'Pending_Review': 'badge-soft-warning',
+    'Prioritized': 'badge-soft-primary',
+    'Funded': 'badge-soft-success',
+    'In_Progress': 'badge-soft-info',
+    'Completed': 'badge-soft-success',
+    'Rejected': 'badge-soft-danger',
+  };
+  return map[status] || 'badge-soft-secondary';
 };
-
-const columns: ColumnDef<Proposal>[] = [
-  {
-    accessorKey: "title",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Title
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <div className="font-medium">{row.getValue("title")}</div>
-    },
-  },
-  {
-    accessorKey: "barangay",
-    header: "Barangay",
-    cell: ({ row }) => {
-      return <div className="text-muted-foreground">{row.getValue("barangay")}</div>
-    },
-  },
-  {
-    accessorKey: "estimated_cost",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Estimated Cost
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      const amount = parseFloat(row.getValue("estimated_cost"))
-      const formatted = new Intl.NumberFormat("en-PH", {
-        style: "currency",
-        currency: "PHP",
-      }).format(amount)
-      return <div className="font-medium">{formatted}</div>
-    },
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => {
-      const status = row.getValue("status") as string
-      return (
-        <Badge className={getStatusColor(status)}>
-          {status.replace(/_/g, ' ')}
-        </Badge>
-      )
-    },
-  },
-  {
-    accessorKey: "created_at",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Created
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      const date = new Date(row.getValue("created_at"))
-      return <div className="text-muted-foreground text-sm">{date.toLocaleDateString()}</div>
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      const proposal = row.original
-      return (
-        <Link href={`/projects/${proposal.id}`}>
-          <Button variant="ghost" size="sm" className="gap-2">
-            <Eye className="w-4 h-4" />
-            View
-          </Button>
-        </Link>
-      )
-    },
-  },
-]
 
 export function PlannerProposalsList({ userId }: { userId: string }) {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
   const supabase = createClient();
 
   useEffect(() => {
@@ -141,7 +40,6 @@ export function PlannerProposalsList({ userId }: { userId: string }) {
           .select('id, title, barangay, estimated_cost, status, created_at')
           .eq('created_by', userId)
           .order('created_at', { ascending: false });
-
         if (error) throw error;
         setProposals(data || []);
       } catch (err) {
@@ -150,31 +48,118 @@ export function PlannerProposalsList({ userId }: { userId: string }) {
         setLoading(false);
       }
     }
-
     fetchProposals();
-  }, [userId, supabase]);
+  }, [userId]);
+
+  const filtered = proposals.filter(p =>
+    p.title?.toLowerCase().includes(search.toLowerCase()) ||
+    p.barangay?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const formatDate = (dateStr: string) => {
+    try {
+      return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch { return dateStr; }
+  };
 
   if (loading) {
-    return <div className="text-center py-8 text-muted-foreground">Loading proposals...</div>;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px', gap: 8 }}>
+        <Loader2 size={18} style={{ color: '#74788d', animation: 'spin 1s linear infinite' }} />
+        <span style={{ fontSize: 13, color: '#74788d' }}>Loading proposals...</span>
+      </div>
+    );
   }
 
   if (proposals.length === 0) {
     return (
-      <div className="text-center py-8">
-        <p className="text-muted-foreground mb-4">No proposals yet. Create your first proposal!</p>
-        <Link href="/dashboard/planner/new-proposal">
-          <Button>Create Proposal</Button>
+      <div style={{ textAlign: 'center', padding: '32px' }}>
+        <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 12px' }}>No proposals yet. Create your first proposal!</p>
+        <Link
+          href="/dashboard/planner/new-proposal"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            backgroundColor: '#5664d2', color: '#fff',
+            padding: '8px 16px', borderRadius: 4,
+            fontSize: 13, fontWeight: 500, textDecoration: 'none',
+          }}
+        >
+          Create Proposal
         </Link>
       </div>
     );
   }
 
   return (
-    <DataTable
-      columns={columns}
-      data={proposals}
-      searchKey="title"
-      searchPlaceholder="Search proposals..."
-    />
+    <div>
+      {/* Search */}
+      <div style={{ marginBottom: 16 }}>
+        <input
+          type="text"
+          placeholder="Search proposals..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{
+            border: '1px solid #e8ecf4', borderRadius: 4,
+            padding: '6px 12px', fontSize: 13, color: '#505d69',
+            backgroundColor: '#fff', outline: 'none', width: 240,
+          }}
+        />
+      </div>
+
+      <div style={{ overflowX: 'auto' }}>
+        <table className="nz-table" style={{ width: '100%' }}>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Barangay</th>
+              <th>Estimated Cost</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map(proposal => (
+              <tr key={proposal.id}>
+                <td>
+                  <p style={{ margin: 0, fontWeight: 500, color: '#343a40', fontSize: 13 }}>{proposal.title}</p>
+                </td>
+                <td style={{ color: '#74788d', fontSize: 13 }}>{proposal.barangay}</td>
+                <td style={{ fontWeight: 500, color: '#343a40', fontSize: 13 }}>
+                  ₱{(proposal.estimated_cost || 0).toLocaleString('en-PH')}
+                </td>
+                <td>
+                  <span className={getStatusBadge(proposal.status)}>
+                    {proposal.status?.replace(/_/g, ' ')}
+                  </span>
+                </td>
+                <td style={{ color: '#74788d', fontSize: 13 }}>{formatDate(proposal.created_at)}</td>
+                <td>
+                  <Link
+                    href={`/projects/${proposal.id}`}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      fontSize: 12, color: '#5664d2', textDecoration: 'none',
+                      padding: '4px 10px', borderRadius: 4,
+                      border: '1px solid rgba(86,100,210,0.3)',
+                      backgroundColor: 'rgba(86,100,210,0.05)',
+                    }}
+                  >
+                    <Eye size={12} /> View
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {filtered.length === 0 && (
+        <div style={{ textAlign: 'center', padding: '24px', color: '#74788d', fontSize: 13 }}>
+          No proposals match your search
+        </div>
+      )}
+    </div>
   );
 }

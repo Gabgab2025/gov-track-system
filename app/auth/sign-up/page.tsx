@@ -4,12 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('');
@@ -26,143 +21,146 @@ export default function SignUpPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     try {
-      /**
-       * Get the correct redirect URL based on environment
-       * In production (Vercel), use the NEXT_PUBLIC_SITE_URL or VERCEL_URL
-       * In development, fallback to window.location.origin (localhost)
-       */
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
-                      (typeof window !== 'undefined' ? window.location.origin : '');
-      
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ||
+        (typeof window !== 'undefined' ? window.location.origin : '');
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
+        email, password,
         options: {
           emailRedirectTo: `${siteUrl}/auth/login`,
-          data: {
-            first_name: firstName,
-            last_name: lastName,
-            role: role,
-          },
+          data: { first_name: firstName, last_name: lastName, role },
         },
       });
-
-      if (authError) {
-        setError(authError.message);
-        return;
-      }
-
-      if (authData.user) {
-        // User profile is automatically created by database trigger
-        router.push('/auth/sign-up-success');
-      }
-    } catch (err) {
+      if (authError) { setError(authError.message); return; }
+      if (authData.user) router.push('/auth/sign-up-success');
+    } catch {
       setError('An unexpected error occurred');
     } finally {
       setLoading(false);
     }
   }
 
+  const inputStyle = {
+    width: '100%', height: 40,
+    border: '1px solid #e8ecf4', borderRadius: 4,
+    padding: '0 12px', fontSize: 13.3, color: '#505d69',
+    backgroundColor: '#fff', outline: 'none',
+    boxSizing: 'border-box' as const,
+  };
+
+  const labelStyle = {
+    display: 'block', fontSize: 13, fontWeight: 500 as const,
+    color: '#343a40', marginBottom: 6,
+  };
+
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">B</span>
-            </div>
-            <h1 className="text-2xl font-bold">BuildTrack-LGU</h1>
+    <div
+      style={{
+        minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        backgroundColor: '#f1f5f7', fontFamily: 'Nunito, sans-serif', padding: '20px',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: 480 }}>
+        {/* Logo */}
+        <div style={{ textAlign: 'center', marginBottom: 32 }}>
+          <div
+            style={{
+              width: 48, height: 48, borderRadius: 8,
+              backgroundColor: '#252b3b',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              margin: '0 auto 12px',
+            }}
+          >
+            <span style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>BT</span>
           </div>
-          <CardTitle>Create Account</CardTitle>
-          <CardDescription>Sign up to access BuildTrack-LGU</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSignUp} className="space-y-4">
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: '#343a40', margin: 0 }}>BuildTrack-LGU</h1>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Philippine LGU Project Tracking System</p>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: '#fff', borderRadius: 4,
+            boxShadow: 'rgba(0,0,0,0.08) 0px 2px 4px 0px',
+            padding: 32,
+          }}
+        >
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: '0 0 4px' }}>Create Account</h4>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 24px' }}>Sign up to access BuildTrack-LGU</p>
+
+          <form onSubmit={handleSignUp}>
             {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+              <div
+                style={{
+                  backgroundColor: 'rgba(255,61,96,0.1)', border: '1px solid rgba(255,61,96,0.3)',
+                  borderRadius: 4, padding: '10px 14px', marginBottom: 16,
+                  display: 'flex', alignItems: 'center', gap: 8,
+                }}
+              >
+                <AlertCircle size={14} style={{ color: '#ff3d60' }} />
+                <span style={{ fontSize: 13, color: '#ff3d60' }}>{error}</span>
+              </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
               <div>
-                <label className="text-sm font-medium text-foreground">First Name</label>
-                <Input
-                  type="text"
-                  placeholder="John"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                />
+                <label style={labelStyle}>First Name</label>
+                <input type="text" placeholder="John" value={firstName} onChange={e => setFirstName(e.target.value)} required style={inputStyle} />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground">Last Name</label>
-                <Input
-                  type="text"
-                  placeholder="Doe"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                />
+                <label style={labelStyle}>Last Name</label>
+                <input type="text" placeholder="Doe" value={lastName} onChange={e => setLastName(e.target.value)} required style={inputStyle} />
               </div>
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-foreground">Email</label>
-              <Input
-                type="email"
-                placeholder="user@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+            <div style={{ marginBottom: 16 }}>
+              <label style={labelStyle}>Email</label>
+              <input type="email" placeholder="user@example.com" value={email} onChange={e => setEmail(e.target.value)} required style={inputStyle} />
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-foreground">Role</label>
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Planner">Planner</SelectItem>
-                  <SelectItem value="Development_Council">Development Council Member</SelectItem>
-                  <SelectItem value="Legislator">Legislator</SelectItem>
-                  <SelectItem value="Budget_Officer">Budget Officer</SelectItem>
-                  <SelectItem value="BAC_Secretariat">BAC Secretariat</SelectItem>
-                  <SelectItem value="Technical_Inspector">Technical Inspector</SelectItem>
-                  <SelectItem value="Contractor">Contractor</SelectItem>
-                </SelectContent>
-              </Select>
+            <div style={{ marginBottom: 16 }}>
+              <label style={labelStyle}>Role</label>
+              <select
+                value={role}
+                onChange={e => setRole(e.target.value)}
+                style={{ ...inputStyle, cursor: 'pointer' }}
+              >
+                <option value="Planner">Planner</option>
+                <option value="Development_Council">Development Council Member</option>
+                <option value="Budget_Officer">Budget Officer</option>
+                <option value="BAC_Secretariat">BAC Secretariat</option>
+                <option value="Technical_Inspector">Technical Inspector</option>
+                <option value="Contractor">Contractor</option>
+              </select>
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-foreground">Password</label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+            <div style={{ marginBottom: 24 }}>
+              <label style={labelStyle}>Password</label>
+              <input type="password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required style={inputStyle} />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <button
+              type="submit" disabled={loading}
+              style={{
+                width: '100%', height: 40, backgroundColor: '#5664d2', color: '#fff',
+                border: 'none', borderRadius: 4, fontSize: 14, fontWeight: 500,
+                cursor: loading ? 'not-allowed' : 'pointer', marginBottom: 16,
+                opacity: loading ? 0.7 : 1,
+              }}
+            >
               {loading ? 'Creating account...' : 'Create Account'}
-            </Button>
-          </form>
+            </button>
 
-          <p className="text-center text-sm text-muted-foreground mt-4">
-            Already have an account?{' '}
-            <Link href="/auth/login" className="text-primary hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
+            <p style={{ textAlign: 'center', fontSize: 13, color: '#74788d', margin: 0 }}>
+              Already have an account?{' '}
+              <Link href="/auth/login" style={{ color: '#5664d2', textDecoration: 'none', fontWeight: 500 }}>Sign in</Link>
+            </p>
+          </form>
+        </div>
+
+        <p style={{ textAlign: 'center', fontSize: 12, color: '#74788d', marginTop: 20 }}>
+          2024 © BuildTrack-LGU. Philippine Local Government Unit
+        </p>
+      </div>
     </div>
   );
 }
