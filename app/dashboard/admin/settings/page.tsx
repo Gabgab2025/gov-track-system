@@ -1,316 +1,172 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Settings, 
-  Database, 
-  Shield, 
-  Bell, 
-  Mail, 
-  Globe, 
-  Lock,
-  Server,
-  FileText,
-  CheckCircle2,
-  AlertTriangle
-} from 'lucide-react';
+import { Settings, Database, Shield, Bell, Mail, Server, FileText, CheckCircle2 } from 'lucide-react';
+
+// TODO: Replace with FastAPI endpoint calls for settings
 
 export default async function SystemSettings() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/auth/login');
-  }
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  if (userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
+  const inputStyle = {
+    width: '100%', height: 38,
+    border: '1px solid #e8ecf4', borderRadius: 4,
+    padding: '0 12px', fontSize: 13.3, color: '#505d69',
+    backgroundColor: '#fff', outline: 'none',
+    boxSizing: 'border-box' as const,
+  };
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
-      <div className="space-y-6">
-        {/* Header */}
+    <DashboardLayout
+      userRole="System_Administrator"
+      pageTitle="System Settings"
+      breadcrumb={[{ label: 'Admin', href: '/dashboard/admin' }, { label: 'Settings' }]}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">System Settings</h2>
-          <p className="text-muted-foreground mt-2">Configure and manage system-wide settings</p>
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: 0 }}>System Settings</h4>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Configure and manage system-wide settings</p>
         </div>
 
-        {/* System Status Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-green-500 to-green-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">System Status</CardTitle>
-              <CheckCircle2 className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Operational</div>
-              <p className="text-xs opacity-80 mt-1">All systems running</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <CheckCircle2 className="h-24 w-24" />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
+          {[
+            { label: 'System Status', value: 'Operational', sub: 'All systems running', icon: CheckCircle2, color: '#1cbb8c', bg: 'rgba(28,187,140,0.15)' },
+            { label: 'Database', value: 'Pending', sub: 'FastAPI backend (not connected)', icon: Database, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
+            { label: 'Authentication', value: 'Active', sub: 'JWT-based auth', icon: Shield, color: '#4aa3ff', bg: 'rgba(74,163,255,0.15)' },
+            { label: 'Storage', value: 'Active', sub: 'File storage ready', icon: Server, color: '#fcb92c', bg: 'rgba(252,185,44,0.15)' },
+          ].map(stat => (
+            <div key={stat.label} className="nz-card" style={{ padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <div>
+                  <p style={{ fontSize: 13, color: '#74788d', margin: 0, marginBottom: 8 }}>{stat.label}</p>
+                  <h4 style={{ fontSize: 16, fontWeight: 700, color: '#343a40', margin: 0 }}>{stat.value}</h4>
+                </div>
+                <div className="nz-icon-box" style={{ backgroundColor: stat.bg }}>
+                  <stat.icon size={22} style={{ color: stat.color }} />
+                </div>
+              </div>
+              <p style={{ fontSize: 12, color: '#74788d', margin: '8px 0 0' }}>{stat.sub}</p>
             </div>
-          </Card>
-
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Database</CardTitle>
-              <Database className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Connected</div>
-              <p className="text-xs opacity-80 mt-1">Supabase PostgreSQL</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <Database className="h-24 w-24" />
-            </div>
-          </Card>
-
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Authentication</CardTitle>
-              <Shield className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Active</div>
-              <p className="text-xs opacity-80 mt-1">JWT-based auth</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <Shield className="h-24 w-24" />
-            </div>
-          </Card>
-
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-amber-500 to-amber-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Storage</CardTitle>
-              <Server className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Active</div>
-              <p className="text-xs opacity-80 mt-1">File storage ready</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <Server className="h-24 w-24" />
-            </div>
-          </Card>
+          ))}
         </div>
 
-        {/* Settings Sections */}
-        <div className="grid gap-4 md:grid-cols-2">
-          {/* General Settings */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Settings className="h-5 w-5 text-blue-500" />
-                <CardTitle>General Settings</CardTitle>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Settings size={16} style={{ color: '#5664d2' }} />
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>General Settings</h5>
+            </div>
+            <div style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[
+                  { id: 'system-name', label: 'System Name', value: 'LGU Project Tracking System' },
+                  { id: 'organization', label: 'Organization', value: 'Local Government Unit' },
+                  { id: 'timezone', label: 'Timezone', value: 'Asia/Manila' },
+                ].map(field => (
+                  <div key={field.id}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>{field.label}</label>
+                    <input type="text" defaultValue={field.value} style={inputStyle} />
+                  </div>
+                ))}
+                <button style={{ height: 38, backgroundColor: '#5664d2', color: '#fff', border: 'none', borderRadius: 4, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+                  Save Changes
+                </button>
               </div>
-              <CardDescription>Basic system configuration</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="system-name">System Name</Label>
-                <Input id="system-name" defaultValue="LGU Project Tracking System" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="organization">Organization</Label>
-                <Input id="organization" defaultValue="Local Government Unit" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="timezone">Timezone</Label>
-                <Input id="timezone" defaultValue="Asia/Manila" />
-              </div>
-              <Button className="w-full">Save Changes</Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Security Settings */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-red-500" />
-                <CardTitle>Security Settings</CardTitle>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Shield size={16} style={{ color: '#ff3d60' }} />
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Security Settings</h5>
+            </div>
+            <div style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[
+                  { label: 'Two-Factor Authentication', sub: 'Require 2FA for admin users', status: 'Enabled', type: 'success' },
+                  { label: 'Password Policy', sub: 'Minimum 8 characters required', status: 'Active', type: 'success' },
+                  { label: 'Session Timeout', sub: 'Auto-logout after inactivity', status: '24 hours', type: 'secondary' },
+                ].map(item => (
+                  <div key={item.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                      <p style={{ fontSize: 13, fontWeight: 500, color: '#343a40', margin: 0 }}>{item.label}</p>
+                      <p style={{ fontSize: 12, color: '#74788d', margin: '2px 0 0' }}>{item.sub}</p>
+                    </div>
+                    <span className={item.type === 'success' ? 'badge-soft-success' : 'badge-soft-secondary'}>{item.status}</span>
+                  </div>
+                ))}
               </div>
-              <CardDescription>Authentication and security configuration</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Two-Factor Authentication</Label>
-                  <p className="text-xs text-muted-foreground">Require 2FA for admin users</p>
-                </div>
-                <Badge variant="outline" className="bg-green-100 text-green-800">Enabled</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Password Policy</Label>
-                  <p className="text-xs text-muted-foreground">Minimum 8 characters required</p>
-                </div>
-                <Badge variant="outline" className="bg-green-100 text-green-800">Active</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Session Timeout</Label>
-                  <p className="text-xs text-muted-foreground">Auto-logout after inactivity</p>
-                </div>
-                <Badge variant="outline">24 hours</Badge>
-              </div>
-              <Button variant="outline" className="w-full">Configure Security</Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Email Settings */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Mail className="h-5 w-5 text-purple-500" />
-                <CardTitle>Email Settings</CardTitle>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Mail size={16} style={{ color: '#4aa3ff' }} />
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Email Settings</h5>
+            </div>
+            <div style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[
+                  { id: 'smtp-host', label: 'SMTP Host', placeholder: 'smtp.gmail.com' },
+                  { id: 'smtp-port', label: 'SMTP Port', placeholder: '587' },
+                  { id: 'from-email', label: 'From Email', placeholder: 'noreply@lgu.gov.ph' },
+                ].map(field => (
+                  <div key={field.id}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>{field.label}</label>
+                    <input type="text" placeholder={field.placeholder} style={inputStyle} />
+                  </div>
+                ))}
+                <button style={{ height: 38, backgroundColor: '#5664d2', color: '#fff', border: 'none', borderRadius: 4, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+                  Update Email Settings
+                </button>
               </div>
-              <CardDescription>Email notifications and SMTP configuration</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="smtp-host">SMTP Host</Label>
-                <Input id="smtp-host" placeholder="smtp.gmail.com" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="smtp-port">SMTP Port</Label>
-                <Input id="smtp-port" defaultValue="587" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="from-email">From Email</Label>
-                <Input id="from-email" placeholder="noreply@lgu.gov.ph" />
-              </div>
-              <Button className="w-full">Update Email Settings</Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Notification Settings */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Bell className="h-5 w-5 text-amber-500" />
-                <CardTitle>Notification Settings</CardTitle>
+          <div className="nz-card">
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Bell size={16} style={{ color: '#fcb92c' }} />
+              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Notification Settings</h5>
+            </div>
+            <div style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[
+                  { label: 'New Project Notifications', sub: 'Notify when projects are created', status: 'On' },
+                  { label: 'Status Change Alerts', sub: 'Alert on project status updates', status: 'On' },
+                  { label: 'Budget Notifications', sub: 'Notify on budget allocations', status: 'On' },
+                ].map(item => (
+                  <div key={item.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                      <p style={{ fontSize: 13, fontWeight: 500, color: '#343a40', margin: 0 }}>{item.label}</p>
+                      <p style={{ fontSize: 12, color: '#74788d', margin: '2px 0 0' }}>{item.sub}</p>
+                    </div>
+                    <span className="badge-soft-success">{item.status}</span>
+                  </div>
+                ))}
               </div>
-              <CardDescription>Configure system notifications</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>New Project Notifications</Label>
-                  <p className="text-xs text-muted-foreground">Notify when projects are created</p>
-                </div>
-                <Badge variant="outline" className="bg-green-100 text-green-800">On</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Status Change Alerts</Label>
-                  <p className="text-xs text-muted-foreground">Alert on project status updates</p>
-                </div>
-                <Badge variant="outline" className="bg-green-100 text-green-800">On</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Budget Notifications</Label>
-                  <p className="text-xs text-muted-foreground">Notify on budget allocations</p>
-                </div>
-                <Badge variant="outline" className="bg-green-100 text-green-800">On</Badge>
-              </div>
-              <Button variant="outline" className="w-full">Manage Notifications</Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
-        {/* System Information */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-cyan-500" />
-              <CardTitle>System Information</CardTitle>
+        <div className="nz-card">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <FileText size={16} style={{ color: '#4aa3ff' }} />
+            <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>System Information</h5>
+          </div>
+          <div style={{ padding: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              {[
+                { label: 'System Version', value: 'v1.0.0' },
+                { label: 'Framework', value: 'Next.js 15' },
+                { label: 'Backend', value: 'Python FastAPI (pending)' },
+                { label: 'Node Version', value: 'v20.x' },
+                { label: 'Environment', value: 'Production' },
+                { label: 'Last Updated', value: '2024' },
+              ].map(info => (
+                <div key={info.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f1f5f7' }}>
+                  <span style={{ fontSize: 13, color: '#74788d' }}>{info.label}</span>
+                  <span className="badge-soft-secondary">{info.value}</span>
+                </div>
+              ))}
             </div>
-            <CardDescription>Technical details and version information</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">System Version:</span>
-                  <Badge variant="outline">v1.0.0</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">Framework:</span>
-                  <Badge variant="outline">Next.js 14</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">Database:</span>
-                  <Badge variant="outline">Supabase PostgreSQL</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">Node Version:</span>
-                  <Badge variant="outline">v20.x</Badge>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">Last Updated:</span>
-                  <span className="text-sm text-muted-foreground">Nov 17, 2025</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">Environment:</span>
-                  <Badge variant="outline" className="bg-green-100 text-green-800">Production</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">API Status:</span>
-                  <Badge variant="outline" className="bg-green-100 text-green-800">Online</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">Uptime:</span>
-                  <span className="text-sm text-muted-foreground">99.9%</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Maintenance */}
-        <Card className="border-amber-200 bg-amber-50/50">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              <CardTitle className="text-amber-900">Maintenance & Backup</CardTitle>
-            </div>
-            <CardDescription className='dark:text-white!'>System maintenance and data backup tools</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid gap-2 md:grid-cols-3">
-              <Button variant="outline" className="w-full">
-                <Database className="h-4 w-4 mr-2" />
-                Backup Database
-              </Button>
-              <Button variant="outline" className="w-full">
-                <Server className="h-4 w-4 mr-2" />
-                Clear Cache
-              </Button>
-              <Button variant="outline" className="w-full text-red-600 hover:text-red-700">
-                <AlertTriangle className="h-4 w-4 mr-2" />
-                Maintenance Mode
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

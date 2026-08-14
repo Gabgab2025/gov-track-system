@@ -1,9 +1,11 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { ProposalReviewForm } from '@/components/ldc/proposal-review-form';
+
+// TODO: Replace with FastAPI endpoint call
+// Example: GET /api/projects/{id}
 
 export default async function ReviewProposalPage({
   params,
@@ -11,40 +13,28 @@ export default async function ReviewProposalPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/auth/login');
-  }
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  // Allow Development Council and System Administrators
-  if (userProfile?.role !== 'Development_Council' && userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
-
-  const { data: project } = await supabase
-    .from('projects')
-    .select('*')
-    .eq('id', id)
-    .single();
+  // Mock project data — replace with FastAPI fetch
+  const project: any = null;
 
   if (!project) {
-    redirect('/dashboard/ldc');
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Connect to FastAPI backend to load project data.</p>
+          <Link href="/dashboard/ldc">
+            <Button variant="ghost" className="gap-2">
+              <ArrowLeft className="w-4 h-4" />
+              Back to Dashboard
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -54,15 +44,12 @@ export default async function ReviewProposalPage({
             <h1 className="text-2xl font-bold text-foreground">BuildTrack-LGU</h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{userProfile?.first_name} {userProfile?.last_name}</span>
             <Link href="/auth/logout">
               <Button variant="ghost" size="sm">Logout</Button>
             </Link>
           </div>
         </div>
       </header>
-
-      {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <Link href="/dashboard/ldc">
           <Button variant="ghost" className="gap-2 mb-8">
@@ -70,14 +57,12 @@ export default async function ReviewProposalPage({
             Back to Dashboard
           </Button>
         </Link>
-
         <div className="max-w-4xl">
           <div className="mb-8">
             <h2 className="text-4xl font-bold text-foreground">Review Proposal</h2>
             <p className="text-muted-foreground mt-2">{project.title}</p>
           </div>
-
-          <ProposalReviewForm project={project} userId={user.id} />
+          <ProposalReviewForm project={project} userId="demo-user" />
         </div>
       </main>
     </div>

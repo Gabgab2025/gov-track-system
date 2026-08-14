@@ -1,129 +1,75 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Eye, ArrowUpDown } from 'lucide-react';
-import { DataTable } from '@/components/ui/data-table';
-import { ColumnDef } from '@tanstack/react-table';
+import { Eye, Loader2 } from 'lucide-react';
+
+// TODO: Replace with FastAPI endpoint call
+// Example: GET /api/projects?status=In_Progress
 
 interface Project {
   id: string;
   title: string;
   barangay: string;
-  contractor_id: string;
+  contractor_id: string | null;
   status: string;
   created_at: string;
 }
 
-const columns: ColumnDef<Project>[] = [
-  {
-    accessorKey: "title",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Title
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <div className="font-medium">{row.getValue("title")}</div>
-    },
-  },
-  {
-    accessorKey: "barangay",
-    header: "Barangay",
-    cell: ({ row }) => {
-      return <div className="text-muted-foreground">{row.getValue("barangay")}</div>
-    },
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => {
-      return <Badge className="bg-purple-100 text-purple-800">In Progress</Badge>
-    },
-  },
-  {
-    accessorKey: "created_at",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Created
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      const date = new Date(row.getValue("created_at"))
-      return <div className="text-muted-foreground text-sm">{date.toLocaleDateString()}</div>
-    },
-  },
-  {
-    id: "actions",
-    cell: ({ row }) => {
-      const project = row.original
-      return (
-        <Link href={`/dashboard/inspector/project/${project.id}`}>
-          <Button variant="ghost" size="sm" className="gap-2">
-            <Eye className="w-4 h-4" />
-            Monitor
-          </Button>
-        </Link>
-      )
-    },
-  },
-]
-
 export function InProgressProjectsList() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const { data, error } = await supabase
-          .from('projects')
-          .select('id, title, barangay, contractor_id, status, created_at')
-          .eq('status', 'In_Progress')
-          .order('created_at', { ascending: false });
+  // TODO: Fetch from FastAPI
+  // useEffect(() => { fetch('/api/projects?status=In_Progress').then(...) }, []);
 
-        if (error) throw error;
-        setProjects(data || []);
-      } catch (err) {
-        console.error('Error fetching projects:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchProjects();
-  }, [supabase]);
-
-  if (loading) {
-    return <div className="text-center py-8 text-muted-foreground">Loading projects...</div>;
-  }
-
-  if (projects.length === 0) {
-    return <div className="text-center py-8 text-muted-foreground">No projects under implementation</div>;
-  }
+  const filtered = projects.filter(p =>
+    p.title?.toLowerCase().includes(search.toLowerCase()) ||
+    p.barangay?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
-    <DataTable
-      columns={columns}
-      data={projects}
-      searchKey="title"
-      searchPlaceholder="Search projects..."
-    />
+    <div>
+      <input
+        type="text"
+        placeholder="Search projects..."
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        style={{
+          width: '100%', height: 36, border: '1px solid #e8ecf4', borderRadius: 4,
+          padding: '0 12px', fontSize: 13, color: '#505d69', marginBottom: 16, outline: 'none',
+        }}
+      />
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: 32 }}>
+          <Loader2 size={24} style={{ color: '#5664d2', margin: '0 auto' }} />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '32px 16px', color: '#74788d', fontSize: 13 }}>
+          No in-progress projects — connect to FastAPI backend to load data
+        </div>
+      ) : (
+        <table className="nz-table" style={{ width: '100%' }}>
+          <thead>
+            <tr><th>Title</th><th>Barangay</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {filtered.map(p => (
+              <tr key={p.id}>
+                <td style={{ fontWeight: 500, color: '#343a40' }}>{p.title}</td>
+                <td style={{ color: '#74788d' }}>{p.barangay}</td>
+                <td><span className="badge-soft-primary">{p.status?.replace(/_/g, ' ')}</span></td>
+                <td>
+                  <Link href={`/dashboard/inspector/project/${p.id}`} className="nz-action-btn nz-action-view">
+                    <Eye size={14} />
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }

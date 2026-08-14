@@ -1,88 +1,31 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, FolderKanban, Activity, Shield, TrendingUp, DollarSign, CheckCircle2, Clock } from 'lucide-react';
+import { Users, FolderKanban, Activity, Shield, TrendingUp, DollarSign, CheckCircle2 } from 'lucide-react';
 
 export default async function AdminDashboard() {
-  const supabase = await createClient();
+  const totalUsers = 0;
+  const totalProjects = 0;
+  const activeProjects = 0;
+  const completedProjects = 0;
+  const pendingProjects = 0;
+  const recentProjects: any[] = [];
+  const allProjects: any[] = [];
+  const roleDistribution: any[] = [];
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const totalBudgetRequested = 0;
+  const totalBudgetAllocated = 0;
+  const totalDisbursed = 0;
+  const roleCounts: Record<string, number> = {};
 
-  if (!user) {
-    redirect('/auth/login');
-  }
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  if (userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
-
-  // Get comprehensive statistics
-  const { count: totalUsers } = await supabase
-    .from('users')
-    .select('*', { count: 'exact', head: true });
-
-  const { count: totalProjects } = await supabase
-    .from('projects')
-    .select('*', { count: 'exact', head: true });
-
-  const { count: activeProjects } = await supabase
-    .from('projects')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'In_Progress');
-
-  const { count: completedProjects } = await supabase
-    .from('projects')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'Completed');
-
-  const { count: pendingProjects } = await supabase
-    .from('projects')
-    .select('*', { count: 'exact', head: true })
-    .in('status', ['Pending_Review', 'Prioritized']);
-
-  // Get recent projects with full data
-  const { data: recentProjects } = await supabase
-    .from('projects')
-    .select('*, users!created_by(first_name, last_name, role)')
-    .order('created_at', { ascending: false })
-    .limit(5);
-
-  // Calculate budget stats
-  const { data: allProjects } = await supabase
-    .from('projects')
-    .select('estimated_cost, approved_budget_amount, amount_disbursed, status');
-
-  const totalBudgetRequested = allProjects?.reduce((sum, p) => sum + (p.estimated_cost || 0), 0) || 0;
-  const totalBudgetAllocated = allProjects?.reduce((sum, p) => sum + (p.approved_budget_amount || 0), 0) || 0;
-  const totalDisbursed = allProjects?.reduce((sum, p) => sum + (p.amount_disbursed || 0), 0) || 0;
-
-  // Role distribution
-  const { data: roleDistribution } = await supabase
-    .from('users')
-    .select('role')
-    .neq('role', 'Public_User');
-
-  const roleCounts = roleDistribution?.reduce((acc: Record<string, number>, { role }) => {
-    acc[role] = (acc[role] || 0) + 1;
-    return acc;
-  }, {}) || {};
+  // TODO: Replace with FastAPI auth check and data fetch
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
+    <DashboardLayout userRole="System_Administrator">
       <div className="space-y-6">
         {/* Welcome Header */}
         <div>
           <h2 className="text-3xl font-bold tracking-tight">System Administrator Dashboard</h2>
-          <p className="text-muted-foreground mt-2">Welcome back, {userProfile?.first_name}! Here's what's happening with your system.</p>
+          <p className="text-muted-foreground mt-2">Welcome back, Administrator! Here&apos;s what&apos;s happening with your system.</p>
         </div>
 
         {/* Top Stats Cards - Modern Gradient Style */}
@@ -213,8 +156,7 @@ export default async function AdminDashboard() {
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           project.status === 'Completed' ? 'bg-green-100 text-green-800' :
                           project.status === 'In_Progress' ? 'bg-blue-100 text-blue-800' :
-                          project.status === 'Pending_Review' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
+                          project.status === 'Pending_Review'? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'
                         }`}>
                           {project.status.replace(/_/g, ' ')}
                         </span>

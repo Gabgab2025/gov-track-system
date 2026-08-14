@@ -1,207 +1,92 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/dashboard-layout';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus, FileText, Clock, CheckCircle2, TrendingUp, DollarSign, BarChart3 } from 'lucide-react';
+import { Plus, FileText, Clock, CheckCircle2, TrendingUp } from 'lucide-react';
 import { PlannerProposalsList } from '@/components/planner/proposals-list';
-import { BarChart, PieChart } from '@/components/ui/charts';
+
+
+// TODO: Replace mock data with FastAPI endpoint calls
+// Example: GET /api/planner/proposals?user_id={userId}
 
 export default async function PlannerDashboard() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/auth/login');
-  }
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  // Allow Planners and System Administrators
-  if (userProfile?.role !== 'Planner' && userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
-
-  // Get user's proposals with statistics
-  const { data: myProposals } = await supabase
-    .from('projects')
-    .select('*')
-    .eq('created_by', user.id);
-
-  const totalProposals = myProposals?.length || 0;
-  const pendingReview = myProposals?.filter(p => p.status === 'Pending_Review').length || 0;
-  const prioritized = myProposals?.filter(p => p.status === 'Prioritized').length || 0;
-  const funded = myProposals?.filter(p => ['Funded', 'Open_For_Bidding', 'In_Progress', 'Completed'].includes(p.status)).length || 0;
-  const rejected = myProposals?.filter(p => p.status === 'Rejected').length || 0;
-
-  // Category breakdown
-  const categoryData = myProposals?.reduce((acc: Record<string, number>, project) => {
-    const category = project.project_category || 'Uncategorized';
-    acc[category] = (acc[category] || 0) + 1;
-    return acc;
-  }, {}) || {};
-
-  const categoryChartData = Object.entries(categoryData).map(([label, value]) => ({
-    label: label.replace(/_/g, ' '),
-    value: value as number,
-  }));
-
-  // Status breakdown
-  const statusData = [
-    { label: 'Pending Review', value: pendingReview, color: 'bg-yellow-500' },
-    { label: 'Prioritized', value: prioritized, color: 'bg-blue-500' },
-    { label: 'Funded', value: funded, color: 'bg-green-500' },
-    { label: 'Rejected', value: rejected, color: 'bg-red-500' },
-  ].filter(item => item.value > 0);
-
-  // Budget totals
-  const totalBudgetRequested = myProposals?.reduce((sum, p) => sum + (p.estimated_cost || 0), 0) || 0;
-  const totalFunded = myProposals
-    ?.filter(p => p.approved_budget_amount)
-    .reduce((sum, p) => sum + (p.approved_budget_amount || 0), 0) || 0;
+  // Mock data — replace with FastAPI fetch calls
+  const totalProposals = 0;
+  const pendingReview = 0;
+  const prioritized = 0;
+  const funded = 0;
+  const rejected = 0;
+  const totalBudgetRequested = 0;
+  const totalFunded = 0;
+  const statusData: any[] = [];
+  const categoryChartData: any[] = [];
+  const userId = 'demo-user';
 
   return (
-    <DashboardLayout userRole={userProfile?.role} userEmail={user.email}>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
+    <DashboardLayout
+      userRole="Planner"
+      pageTitle="Planner Dashboard"
+      breadcrumb={[{ label: 'Home' }, { label: 'Planner Dashboard' }]}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Planner Dashboard</h2>
-            <p className="text-muted-foreground mt-2">Welcome back, {userProfile?.first_name}! Manage your project proposals.</p>
+            <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: 0 }}>Welcome back!</h4>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Manage your project proposals.</p>
           </div>
-          <Link href="/dashboard/planner/new-proposal">
-            <Button className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700">
-              <Plus className="w-4 h-4 mr-2" />
-              New Proposal
-            </Button>
+          <Link
+            href="/dashboard/planner/new-proposal"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              backgroundColor: '#5664d2', color: '#ffffff',
+              padding: '8px 16px', borderRadius: 4,
+              fontSize: 13, fontWeight: 500, textDecoration: 'none',
+            }}
+          >
+            <Plus size={15} />
+            New Proposal
           </Link>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Proposals</CardTitle>
-              <FileText className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{totalProposals}</div>
-              <p className="text-xs opacity-80 mt-1">All submissions</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <FileText className="h-24 w-24" />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
+          {[
+            { label: 'Total Proposals', value: totalProposals, icon: FileText, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
+            { label: 'Pending Review', value: pendingReview, icon: Clock, color: '#fcb92c', bg: 'rgba(252,185,44,0.15)' },
+            { label: 'Prioritized', value: prioritized, icon: TrendingUp, color: '#4aa3ff', bg: 'rgba(74,163,255,0.15)' },
+            { label: 'Funded', value: funded, icon: CheckCircle2, color: '#1cbb8c', bg: 'rgba(28,187,140,0.15)' },
+          ].map(stat => (
+            <div key={stat.label} className="nz-card" style={{ padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <div>
+                  <p style={{ fontSize: 13, color: '#74788d', margin: 0, marginBottom: 8 }}>{stat.label}</p>
+                  <h4 style={{ fontSize: 22, fontWeight: 700, color: '#343a40', margin: 0 }}>{stat.value}</h4>
+                </div>
+                <div className="nz-icon-box" style={{ backgroundColor: stat.bg }}>
+                  <stat.icon size={22} style={{ color: stat.color }} />
+                </div>
+              </div>
             </div>
-          </Card>
-
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-amber-500 to-amber-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending Review</CardTitle>
-              <Clock className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{pendingReview}</div>
-              <p className="text-xs opacity-80 mt-1">Awaiting LDC review</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <Clock className="h-24 w-24" />
-            </div>
-          </Card>
-
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Prioritized</CardTitle>
-              <TrendingUp className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{prioritized}</div>
-              <p className="text-xs opacity-80 mt-1">Approved by LDC</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <TrendingUp className="h-24 w-24" />
-            </div>
-          </Card>
-
-          <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-green-500 to-green-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Funded</CardTitle>
-              <CheckCircle2 className="h-4 w-4 opacity-80" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{funded}</div>
-              <p className="text-xs opacity-80 mt-1">Received funding</p>
-            </CardContent>
-            <div className="absolute bottom-0 right-0 opacity-10">
-              <CheckCircle2 className="h-24 w-24" />
-            </div>
-          </Card>
+          ))}
         </div>
 
-        {/* Budget Overview */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card className="border-l-4 border-l-blue-500">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Budget Requested</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">₱{(totalBudgetRequested / 1000000).toFixed(2)}M</div>
-              <p className="text-xs text-muted-foreground mt-1">Across all proposals</p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-l-4 border-l-green-500">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Funding Received</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">₱{(totalFunded / 1000000).toFixed(2)}M</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {totalBudgetRequested > 0 
-                  ? `${((totalFunded / totalBudgetRequested) * 100).toFixed(1)}% of requested`
-                  : 'No requests yet'}
-              </p>
-            </CardContent>
-          </Card>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="nz-card" style={{ padding: 20, borderLeft: '3px solid #5664d2' }}>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 8px' }}>Total Budget Requested</p>
+            <h4 style={{ fontSize: 20, fontWeight: 700, color: '#343a40', margin: 0 }}>₱{(totalBudgetRequested / 1000000).toFixed(2)}M</h4>
+          </div>
+          <div className="nz-card" style={{ padding: 20, borderLeft: '3px solid #1cbb8c' }}>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 8px' }}>Total Funding Received</p>
+            <h4 style={{ fontSize: 20, fontWeight: 700, color: '#343a40', margin: 0 }}>₱{(totalFunded / 1000000).toFixed(2)}M</h4>
+          </div>
         </div>
 
-        {/* Charts */}
-        <div className="grid gap-4 md:grid-cols-2">
-          {statusData.length > 0 && (
-            <BarChart
-              title="Proposal Status Distribution"
-              description="Breakdown of your proposals by status"
-              data={statusData}
-            />
-          )}
-
-          {categoryChartData.length > 0 && (
-            <PieChart
-              title="Projects by Category"
-              description="Distribution of proposals by project type"
-              data={categoryChartData}
-            />
-          )}
+        <div className="nz-card">
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
+            <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>My Proposals</h5>
+            <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>All project proposals you have submitted</p>
+          </div>
+          <div style={{ padding: '16px 20px' }}>
+            <PlannerProposalsList userId={userId} />
+          </div>
         </div>
-
-        {/* Proposals Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>My Proposals</CardTitle>
-            <CardDescription>All project proposals you have submitted</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PlannerProposalsList userId={user.id} />
-          </CardContent>
-        </Card>
       </div>
     </DashboardLayout>
   );
