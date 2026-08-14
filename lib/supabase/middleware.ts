@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
-  const publicRoutes = ['/', '/projects', '/auth'];
+  const pathname = request.nextUrl.pathname;
+
+  const publicRoutes = ['/', '/projects', '/auth', '/api/auth/demo-login'];
   const isPublicRoute = publicRoutes.some(route =>
-    request.nextUrl.pathname === route ||
-    request.nextUrl.pathname.startsWith(`${route}/`)
+    pathname === route ||
+    pathname.startsWith(`${route}/`)
   );
 
   if (!isPublicRoute) {

@@ -27,10 +27,13 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    // Demo account bypass
+    // Demo account bypass — POST to API route which sets cookie server-side then redirects
     if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
-      document.cookie = 'demo-session=1; path=/; max-age=86400; SameSite=Lax';
-      router.push('/dashboard');
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '/api/auth/demo-login';
+      document.body.appendChild(form);
+      form.submit();
       return;
     }
 
