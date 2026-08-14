@@ -18,6 +18,9 @@ export default function LoginPage() {
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
 
+  const DEMO_EMAIL = 'demo@buildtrack-lgu.gov.ph';
+  const DEMO_PASSWORD = 'Demo@1234';
+
   const router = useRouter();
   const supabase = createClient();
 
@@ -25,6 +28,13 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
+
+    // Demo account bypass
+    if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      router.push('/dashboard');
+      return;
+    }
+
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
@@ -223,7 +233,40 @@ export default function LoginPage() {
           }}
         >
           <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: '0 0 4px' }}>Welcome Back!</h4>
-          <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 24px' }}>Sign in to continue to BuildTrack-LGU</p>
+          <p style={{ fontSize: 13, color: '#74788d', margin: '0 0 20px' }}>Sign in to continue to BuildTrack-LGU</p>
+
+          {/* Demo Account Box */}
+          <div
+            style={{
+              backgroundColor: '#f0f3ff', border: '1px solid #c8cff5',
+              borderRadius: 4, padding: '12px 14px', marginBottom: 20,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <p style={{ fontSize: 12, fontWeight: 600, color: '#5664d2', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Demo Account
+                </p>
+                <p style={{ fontSize: 12, color: '#505d69', margin: '0 0 2px' }}>
+                  <span style={{ color: '#74788d' }}>Email:</span> {DEMO_EMAIL}
+                </p>
+                <p style={{ fontSize: 12, color: '#505d69', margin: 0 }}>
+                  <span style={{ color: '#74788d' }}>Password:</span> {DEMO_PASSWORD}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); }}
+                style={{
+                  backgroundColor: '#5664d2', color: '#fff',
+                  border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 500,
+                  cursor: 'pointer', padding: '6px 12px', whiteSpace: 'nowrap',
+                }}
+              >
+                Use Demo Account
+              </button>
+            </div>
+          </div>
 
           <form onSubmit={handleSignIn}>
             {error && (
