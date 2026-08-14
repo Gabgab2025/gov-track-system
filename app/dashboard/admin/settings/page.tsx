@@ -1,17 +1,9 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Settings, Database, Shield, Bell, Mail, Server, FileText, CheckCircle2 } from 'lucide-react';
 
+// TODO: Replace with FastAPI endpoint calls for settings
+
 export default async function SystemSettings() {
-  const supabase = await createClient();
-
-  const { data: { user } } = await supabase?.auth?.getUser();
-  if (!user) redirect('/auth/login');
-
-  const { data: userProfile } = await supabase?.from('users')?.select('*')?.eq('id', user?.id)?.single();
-  if (userProfile?.role !== 'System_Administrator') redirect('/dashboard');
-
   const inputStyle = {
     width: '100%', height: 38,
     border: '1px solid #e8ecf4', borderRadius: 4,
@@ -22,24 +14,20 @@ export default async function SystemSettings() {
 
   return (
     <DashboardLayout
-      userRole={userProfile?.role}
-      userEmail={user?.email}
+      userRole="System_Administrator"
       pageTitle="System Settings"
       breadcrumb={[{ label: 'Admin', href: '/dashboard/admin' }, { label: 'Settings' }]}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-        {/* Header */}
         <div>
           <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: 0 }}>System Settings</h4>
           <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Configure and manage system-wide settings</p>
         </div>
 
-        {/* Status Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
           {[
             { label: 'System Status', value: 'Operational', sub: 'All systems running', icon: CheckCircle2, color: '#1cbb8c', bg: 'rgba(28,187,140,0.15)' },
-            { label: 'Database', value: 'Connected', sub: 'Supabase PostgreSQL', icon: Database, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
+            { label: 'Database', value: 'Pending', sub: 'FastAPI backend (not connected)', icon: Database, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
             { label: 'Authentication', value: 'Active', sub: 'JWT-based auth', icon: Shield, color: '#4aa3ff', bg: 'rgba(74,163,255,0.15)' },
             { label: 'Storage', value: 'Active', sub: 'File storage ready', icon: Server, color: '#fcb92c', bg: 'rgba(252,185,44,0.15)' },
           ].map(stat => (
@@ -58,10 +46,7 @@ export default async function SystemSettings() {
           ))}
         </div>
 
-        {/* Settings Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-
-          {/* General Settings */}
           <div className="nz-card">
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Settings size={16} style={{ color: '#5664d2' }} />
@@ -86,7 +71,6 @@ export default async function SystemSettings() {
             </div>
           </div>
 
-          {/* Security Settings */}
           <div className="nz-card">
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Shield size={16} style={{ color: '#ff3d60' }} />
@@ -104,19 +88,13 @@ export default async function SystemSettings() {
                       <p style={{ fontSize: 13, fontWeight: 500, color: '#343a40', margin: 0 }}>{item.label}</p>
                       <p style={{ fontSize: 12, color: '#74788d', margin: '2px 0 0' }}>{item.sub}</p>
                     </div>
-                    <span className={item.type === 'success' ? 'badge-soft-success' : 'badge-soft-secondary'}>
-                      {item.status}
-                    </span>
+                    <span className={item.type === 'success' ? 'badge-soft-success' : 'badge-soft-secondary'}>{item.status}</span>
                   </div>
                 ))}
-                <button style={{ height: 38, backgroundColor: 'transparent', color: '#505d69', border: '1px solid #e8ecf4', borderRadius: 4, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                  Configure Security
-                </button>
               </div>
             </div>
           </div>
 
-          {/* Email Settings */}
           <div className="nz-card">
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Mail size={16} style={{ color: '#4aa3ff' }} />
@@ -141,7 +119,6 @@ export default async function SystemSettings() {
             </div>
           </div>
 
-          {/* Notification Settings */}
           <div className="nz-card">
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Bell size={16} style={{ color: '#fcb92c' }} />
@@ -162,15 +139,11 @@ export default async function SystemSettings() {
                     <span className="badge-soft-success">{item.status}</span>
                   </div>
                 ))}
-                <button style={{ height: 38, backgroundColor: 'transparent', color: '#505d69', border: '1px solid #e8ecf4', borderRadius: 4, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                  Manage Notifications
-                </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* System Information */}
         <div className="nz-card">
           <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7', display: 'flex', alignItems: 'center', gap: 8 }}>
             <FileText size={16} style={{ color: '#4aa3ff' }} />
@@ -181,7 +154,7 @@ export default async function SystemSettings() {
               {[
                 { label: 'System Version', value: 'v1.0.0' },
                 { label: 'Framework', value: 'Next.js 15' },
-                { label: 'Database', value: 'Supabase PostgreSQL' },
+                { label: 'Backend', value: 'Python FastAPI (pending)' },
                 { label: 'Node Version', value: 'v20.x' },
                 { label: 'Environment', value: 'Production' },
                 { label: 'Last Updated', value: '2024' },

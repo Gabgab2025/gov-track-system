@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
 import { AlertCircle } from 'lucide-react';
 
 export default function SignUpPage() {
@@ -15,26 +14,15 @@ export default function SignUpPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const supabase = createClient();
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
+    // TODO: Replace with FastAPI registration endpoint
+    // Example: POST /api/auth/register { email, password, first_name, last_name, role }
     try {
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ||
-        (typeof window !== 'undefined' ? window.location.origin : '');
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email, password,
-        options: {
-          emailRedirectTo: `${siteUrl}/auth/login`,
-          data: { first_name: firstName, last_name: lastName, role },
-        },
-      });
-      if (authError) { setError(authError.message); return; }
-      if (authData.user) router.push('/auth/sign-up-success');
-    } catch {
-      setError('An unexpected error occurred');
+      setError('Registration via FastAPI not yet configured.');
     } finally {
       setLoading(false);
     }
@@ -61,7 +49,6 @@ export default function SignUpPage() {
       }}
     >
       <div style={{ width: '100%', maxWidth: 480 }}>
-        {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div
             style={{

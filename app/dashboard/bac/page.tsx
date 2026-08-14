@@ -1,45 +1,27 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { BACProjectsList } from '@/components/bac/projects-list';
 import { BarChart, PieChart } from '@/components/ui/charts';
 import { Gavel, FileText, Award, DollarSign } from 'lucide-react';
 
+// TODO: Replace mock data with FastAPI endpoint calls
+// Example: GET /api/bac/stats
+
 export default async function BACDashboard() {
-  const supabase = await createClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/auth/login');
-
-  const { data: userProfile } = await supabase.from('users').select('*').eq('id', user.id).single();
-  if (userProfile?.role !== 'BAC_Secretariat' && userProfile?.role !== 'System_Administrator') redirect('/dashboard');
-
-  const { data: fundedProjects } = await supabase.from('projects').select('id').eq('status', 'Funded');
-  const { data: biddingProjects } = await supabase.from('projects').select('id').eq('status', 'Open_For_Bidding');
-  const { data: totalBids } = await supabase.from('bids').select('id');
-  const { data: awardedProjects } = await supabase.from('projects').select('id').in('status', ['In_Progress', 'Completed']).not('contractor_id', 'is', null);
-  const { data: bidsByStatus } = await supabase.from('bids').select('is_winning_bid');
-  const { data: projectsByStatus } = await supabase.from('projects').select('status').in('status', ['Funded', 'Open_For_Bidding', 'In_Progress']);
-  const { data: bidInvitations } = await supabase.from('bid_invitations').select('id');
-  const { data: contractors } = await supabase.from('contractors').select('id').limit(100);
-  const { data: contractorBids } = await supabase.from('bids').select('contractor_id, contractors(company_name)');
-
-  const fundedCount = fundedProjects?.length || 0;
-  const biddingCount = biddingProjects?.length || 0;
-  const totalBidsCount = totalBids?.length || 0;
-  const awardedCount = awardedProjects?.length || 0;
-  const winningBids = bidsByStatus?.filter(b => b.is_winning_bid).length || 0;
-  const losingBids = (bidsByStatus?.length || 0) - winningBids;
-
-  const statusCounts = projectsByStatus?.reduce((acc: Record<string, number>, project) => {
-    acc[project.status] = (acc[project.status] || 0) + 1;
-    return acc;
-  }, {}) || {};
+  // Mock data — replace with FastAPI fetch calls
+  const fundedCount = 0;
+  const biddingCount = 0;
+  const totalBidsCount = 0;
+  const awardedCount = 0;
+  const winningBids = 0;
+  const losingBids = 0;
+  const bidInvitationsCount = 0;
+  const contractorsCount = 0;
+  const contractorParticipation: any[] = [];
 
   const procurementStatusData = [
-    { label: 'Funded', value: statusCounts['Funded'] || 0 },
-    { label: 'Open for Bidding', value: statusCounts['Open_For_Bidding'] || 0 },
-    { label: 'In Progress', value: statusCounts['In_Progress'] || 0 },
+    { label: 'Funded', value: fundedCount },
+    { label: 'Open for Bidding', value: biddingCount },
+    { label: 'In Progress', value: 0 },
   ];
 
   const bidStatusData = [
@@ -47,33 +29,18 @@ export default async function BACDashboard() {
     { label: 'Other Bids', value: losingBids, color: '#6b7280' },
   ];
 
-  const contractorCounts = (contractorBids as any[])?.reduce((acc: Record<string, number>, bid: any) => {
-    const name = bid.contractors?.company_name || 'Unknown';
-    acc[name] = (acc[name] || 0) + 1;
-    return acc;
-  }, {}) || {};
-
-  const contractorParticipation = Object.entries(contractorCounts)
-    .map(([label, value]) => ({ label, value: value as number }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 5);
-
   return (
     <DashboardLayout
-      userRole={userProfile?.role}
-      userEmail={user.email}
+      userRole="BAC_Secretariat"
       pageTitle="BAC Procurement Dashboard"
       breadcrumb={[{ label: 'Home' }, { label: 'BAC' }]}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-        {/* Header */}
         <div>
           <h4 style={{ fontSize: 16, fontWeight: 600, color: '#343a40', margin: 0 }}>BAC Procurement Dashboard</h4>
           <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Manage bids, invitations, and contractor awards</p>
         </div>
 
-        {/* Stat Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
           {[
             { label: 'Funded Projects', value: fundedCount, sub: 'Ready for bidding', icon: DollarSign, color: '#5664d2', bg: 'rgba(86,100,210,0.15)' },
@@ -96,7 +63,6 @@ export default async function BACDashboard() {
           ))}
         </div>
 
-        {/* Charts */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
           <div className="nz-card">
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
@@ -109,25 +75,17 @@ export default async function BACDashboard() {
           <div className="nz-card">
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
               <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Bid Distribution</h5>
-              <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Winning vs total bids</p>
             </div>
             <div style={{ padding: '16px 20px' }}>
               <PieChart title="" data={bidStatusData} />
-              <div style={{ textAlign: 'center', marginTop: 12 }}>
-                <p style={{ fontSize: 12, color: '#74788d', margin: 0 }}>Win Rate</p>
-                <p style={{ fontSize: 20, fontWeight: 700, color: '#1cbb8c', margin: 0 }}>
-                  {totalBidsCount > 0 ? ((winningBids / totalBidsCount) * 100).toFixed(1) : 0}%
-                </p>
-              </div>
             </div>
           </div>
         </div>
 
-        {/* Key Metrics */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
           {[
-            { label: 'Total Bid Invitations', value: bidInvitations?.length || 0, sub: 'Published invitations', color: '#5664d2' },
-            { label: 'Registered Contractors', value: contractors?.length || 0, sub: 'Active contractors', color: '#1cbb8c' },
+            { label: 'Total Bid Invitations', value: bidInvitationsCount, sub: 'Published invitations', color: '#5664d2' },
+            { label: 'Registered Contractors', value: contractorsCount, sub: 'Active contractors', color: '#1cbb8c' },
             { label: 'Bid Success Rate', value: `${totalBidsCount > 0 ? ((winningBids / totalBidsCount) * 100).toFixed(1) : 0}%`, sub: 'Winning bids ratio', color: '#fcb92c' },
           ].map(metric => (
             <div key={metric.label} className="nz-card" style={{ padding: 20 }}>
@@ -138,20 +96,6 @@ export default async function BACDashboard() {
           ))}
         </div>
 
-        {/* Contractor Participation */}
-        {contractorParticipation.length > 0 && (
-          <div className="nz-card">
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
-              <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Top Contractor Participation</h5>
-              <p style={{ fontSize: 13, color: '#74788d', margin: '4px 0 0' }}>Most active contractors by bid submissions</p>
-            </div>
-            <div style={{ padding: '16px 20px' }}>
-              <BarChart title="" data={contractorParticipation} />
-            </div>
-          </div>
-        )}
-
-        {/* Projects Table */}
         <div className="nz-card">
           <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f7' }}>
             <h5 style={{ fontSize: 15, fontWeight: 600, color: '#343a40', margin: 0 }}>Projects for Procurement</h5>

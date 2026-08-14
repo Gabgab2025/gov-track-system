@@ -1,103 +1,21 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
-  // Check if there's an auth code in the URL that needs to be exchanged
-  // This handles Supabase email links (password reset, email verification, etc.)
-  const code = request.nextUrl.searchParams.get('code');
-  const isRootPath = request.nextUrl.pathname === '/';
-  
-  if (code && isRootPath) {
-    // Redirect to reset password page with the code
-    // The reset-password page will exchange the code for a session
-    const url = request.nextUrl.clone();
-    url.pathname = '/auth/reset-password';
-    // Keep the code parameter so the page can exchange it
-    return NextResponse.redirect(url);
-  }
-
-  // Guard: if Supabase env vars are not configured, skip auth middleware
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return NextResponse.next({ request });
-  }
-
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
-
-  // With Fluid compute, don't put this client in a global environment
-  // variable. Always create a new one on each request.
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({
-            request,
-          });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
-  // Do not run code between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
-
-  // IMPORTANT: If you remove getUser() and you use server-side rendering
-  // with the Supabase client, your users may be randomly logged out.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  // Define public routes that don't require authentication
-  const publicRoutes = [
-    '/',
-    '/projects',
-    '/login',
-    '/auth',
-  ];
-
-  // Check if the current path is a public route
-  const isPublicRoute = publicRoutes.some(route => 
-    request.nextUrl.pathname === route || 
+  const publicRoutes = ['/', '/projects', '/auth'];
+  const isPublicRoute = publicRoutes.some(route =>
+    request.nextUrl.pathname === route ||
     request.nextUrl.pathname.startsWith(`${route}/`)
   );
 
-  if (!user && !isPublicRoute) {
-    // Check for demo session cookie — allow access without real Supabase auth
+  if (!isPublicRoute) {
+    // Check for demo session cookie
     const demoSession = request.cookies.get('demo-session');
-    if (demoSession?.value === '1') {
-      return supabaseResponse;
+    if (!demoSession?.value) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/auth/login';
+      return NextResponse.redirect(url);
     }
-    // no user and not a public route, redirect to login
-    const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
-    return NextResponse.redirect(url);
   }
 
-  // IMPORTANT: You *must* return the supabaseResponse object as it is.
-  // If you're creating a new response object with NextResponse.next() make sure to:
-  // 1. Pass the request in it, like so:
-  //    const myNewResponse = NextResponse.next({ request })
-  // 2. Copy over the cookies, like so:
-  //    myNewResponse.cookies.setAll(supabaseResponse.cookies.getAll())
-  // 3. Change the myNewResponse object to fit your needs, but avoid changing
-  //    the cookies!
-  // 4. Finally:
-  //    return myNewResponse
-  // If this is not done, you may be causing the browser and server to go out
-  // of sync and terminate the user's session prematurely!
-
-  return supabaseResponse;
+  return NextResponse.next({ request });
 }

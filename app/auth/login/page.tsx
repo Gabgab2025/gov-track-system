@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
 import { AlertCircle, Check, Mail, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
@@ -22,7 +21,6 @@ export default function LoginPage() {
   const DEMO_PASSWORD = 'Demo@1234';
 
   const router = useRouter();
-  const supabase = createClient();
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -31,18 +29,15 @@ export default function LoginPage() {
 
     // Demo account bypass
     if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
-      // Set a demo session cookie so middleware allows access to protected routes
       document.cookie = 'demo-session=1; path=/; max-age=86400; SameSite=Lax';
       router.push('/dashboard');
       return;
     }
 
+    // TODO: Replace with FastAPI authentication endpoint
+    // Example: POST /api/auth/login { email, password }
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setError(error.message);
-      else router.push('/dashboard');
-    } catch {
-      setError('An unexpected error occurred');
+      setError('Authentication via FastAPI not yet configured. Use the demo account to access the dashboard.');
     } finally {
       setLoading(false);
     }
@@ -52,18 +47,11 @@ export default function LoginPage() {
     e.preventDefault();
     setResetError(null);
     setResetLoading(true);
-    try {
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${siteUrl}/auth/callback?type=recovery`,
-      });
-      if (error) setResetError(error.message);
-      else setResetSuccess(true);
-    } catch {
-      setResetError('An unexpected error occurred');
-    } finally {
+    // TODO: Replace with FastAPI password reset endpoint
+    setTimeout(() => {
+      setResetSuccess(true);
       setResetLoading(false);
-    }
+    }, 800);
   }
 
   function handleBackToLogin() {
@@ -96,7 +84,6 @@ export default function LoginPage() {
         }}
       >
         <div style={{ width: '100%', maxWidth: 440 }}>
-          {/* Logo */}
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
             <div
               style={{
@@ -211,7 +198,6 @@ export default function LoginPage() {
       }}
     >
       <div style={{ width: '100%', maxWidth: 440 }}>
-        {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div
             style={{
@@ -249,11 +235,11 @@ export default function LoginPage() {
                 <p style={{ fontSize: 12, fontWeight: 600, color: '#5664d2', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Demo Account
                 </p>
-                <p style={{ fontSize: 12, color: '#505d69', margin: '0 0 2px' }}>
-                  <span style={{ color: '#74788d' }}>Email:</span> {DEMO_EMAIL}
-                </p>
                 <p style={{ fontSize: 12, color: '#505d69', margin: 0 }}>
-                  <span style={{ color: '#74788d' }}>Password:</span> {DEMO_PASSWORD}
+                  Email: <strong>{DEMO_EMAIL}</strong>
+                </p>
+                <p style={{ fontSize: 12, color: '#505d69', margin: '2px 0 0' }}>
+                  Password: <strong>{DEMO_PASSWORD}</strong>
                 </p>
               </div>
               <button
@@ -261,8 +247,8 @@ export default function LoginPage() {
                 onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); }}
                 style={{
                   backgroundColor: '#5664d2', color: '#fff',
-                  border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 500,
-                  cursor: 'pointer', padding: '6px 12px', whiteSpace: 'nowrap',
+                  border: 'none', borderRadius: 4, padding: '6px 12px',
+                  fontSize: 12, fontWeight: 500, cursor: 'pointer',
                 }}
               >
                 Use Demo Account
@@ -286,42 +272,43 @@ export default function LoginPage() {
 
             <div style={{ marginBottom: 16 }}>
               <label style={labelStyle}>Email</label>
-              <input
-                type="email" placeholder="user@example.com"
-                value={email} onChange={e => setEmail(e.target.value)}
-                required style={inputStyle}
-              />
+              <div style={{ position: 'relative' }}>
+                <Mail size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#74788d' }} />
+                <input
+                  type="email" placeholder="user@example.com"
+                  value={email} onChange={e => setEmail(e.target.value)}
+                  required style={{ ...inputStyle, paddingLeft: 32 }}
+                />
+              </div>
             </div>
 
             <div style={{ marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <label style={{ ...labelStyle, marginBottom: 0 }}>Password</label>
-                <button
-                  type="button"
-                  onClick={() => { setShowForgotPassword(true); setResetEmail(email); }}
-                  style={{ fontSize: 12, color: '#5664d2', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                >
-                  Forgot password?
-                </button>
-              </div>
+              <label style={labelStyle}>Password</label>
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter password"
+                  placeholder="••••••••"
                   value={password} onChange={e => setPassword(e.target.value)}
-                  required style={{ ...inputStyle, paddingRight: 40 }}
+                  required style={{ ...inputStyle, paddingRight: 36 }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                    background: 'none', border: 'none', cursor: 'pointer', color: '#74788d', padding: 0,
-                  }}
+                  style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#74788d', padding: 0 }}
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 20, marginTop: -12 }}>
+              <button
+                type="button"
+                onClick={() => setShowForgotPassword(true)}
+                style={{ background: 'none', border: 'none', color: '#5664d2', fontSize: 13, cursor: 'pointer', padding: 0 }}
+              >
+                Forgot password?
+              </button>
             </div>
 
             <button
@@ -330,7 +317,7 @@ export default function LoginPage() {
                 width: '100%', height: 40, backgroundColor: '#5664d2', color: '#fff',
                 border: 'none', borderRadius: 4, fontSize: 14, fontWeight: 500,
                 cursor: loading ? 'not-allowed' : 'pointer', marginBottom: 16,
-                opacity: loading ? 0.7 : 1, transition: 'opacity 0.15s',
+                opacity: loading ? 0.7 : 1,
               }}
             >
               {loading ? 'Signing in...' : 'Sign In'}
@@ -338,9 +325,7 @@ export default function LoginPage() {
 
             <p style={{ textAlign: 'center', fontSize: 13, color: '#74788d', margin: 0 }}>
               Don&apos;t have an account?{' '}
-              <Link href="/auth/sign-up" style={{ color: '#5664d2', textDecoration: 'none', fontWeight: 500 }}>
-                Register
-              </Link>
+              <Link href="/auth/sign-up" style={{ color: '#5664d2', textDecoration: 'none', fontWeight: 500 }}>Sign up</Link>
             </p>
           </form>
         </div>

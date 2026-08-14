@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Check } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { AlertCircle, Trophy } from 'lucide-react';
 
+// TODO: Replace with FastAPI endpoint calls
+// Example: PATCH /api/bids/{id} { is_winning_bid: true }, PATCH /api/projects/{id} { contractor_id, status: 'In_Progress' }
 
 interface Bid {
   id: string;
@@ -25,85 +25,30 @@ interface Bid {
   };
 }
 
-interface Project {
-  id: string;
-  title: string;
-  approved_budget_amount: number;
-  contract_amount?: number;
-}
-
-export function ManageBidsForm({
-  project,
-  bids,
-  userId,
-}: {
-  project: Project;
+interface ManageBidsFormProps {
+  project: any;
   bids: Bid[];
   userId: string;
-}) {
-  const [selectedWinnerBidId, setSelectedWinnerBidId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+}
+
+export function ManageBidsForm({ project, bids: initialBids, userId }: ManageBidsFormProps) {
+  const [bids, setBids] = useState(initialBids);
+  const [selectedWinnerBidId, setSelectedWinnerBidId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-  const supabase = createClient();
 
   async function handleAwardContract() {
     if (!selectedWinnerBidId) {
       setError('Please select a winning bid');
       return;
     }
-
     setError(null);
-    setSuccess(false);
     setLoading(true);
-
+    // TODO: Replace with FastAPI endpoint
+    // Example: POST /api/bids/award { bid_id: selectedWinnerBidId, project_id: project.id }
     try {
-      const winningBid = bids.find((b) => b.id === selectedWinnerBidId);
-      if (!winningBid) {
-        setError('Winning bid not found');
-        setLoading(false);
-        return;
-      }
-
-      // Update bid as winning
-      await supabase.from('bids').update({ is_winning_bid: true }).eq('id', selectedWinnerBidId);
-
-      // Update project with contractor and contract amount
-      const { error: updateError } = await supabase
-        .from('projects')
-        .update({
-          contractor_id: winningBid.contractor_id,
-          contract_amount: winningBid.bid_amount,
-          status: 'In_Progress',
-        })
-        .eq('id', project.id);
-
-      if (updateError) {
-        setError(updateError.message);
-        setLoading(false);
-        return;
-      }
-
-      // Log action
-      await supabase.from('project_history').insert({
-        project_id: project.id,
-        changed_by: userId,
-        action_type: 'Contract_Awarded',
-        old_status: 'Open_For_Bidding',
-        new_status: 'In_Progress',
-        change_details: {
-          contractor_id: winningBid.contractor_id,
-          contract_amount: winningBid.bid_amount,
-        },
-      });
-
-      setSuccess(true);
-      setTimeout(() => {
-        router.push('/dashboard/bac');
-      }, 1500);
-    } catch (err) {
-      setError('An unexpected error occurred');
+      setError('Contract award via FastAPI not yet configured.');
     } finally {
       setLoading(false);
     }
@@ -111,113 +56,62 @@ export function ManageBidsForm({
 
   return (
     <div className="space-y-6">
-      {/* Project Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{project.title}</CardTitle>
-          <CardDescription>Budget: PHP {project.approved_budget_amount.toLocaleString('en-PH')}</CardDescription>
-        </CardHeader>
-      </Card>
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-      {/* Bids Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Submitted Bids</CardTitle>
-          <CardDescription>{bids.length} bid(s) received</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+      {bids.length === 0 ? (
+        <div className="nz-card p-8 text-center">
+          <p className="text-muted-foreground">No bids submitted yet — connect to FastAPI backend to load data</p>
+        </div>
+      ) : (
+        <>
+          <div className="space-y-4">
+            {bids.map(bid => (
+              <Card key={bid.id} className={bid.is_winning_bid ? 'border-green-400' : ''}>
+                <CardContent className="pt-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="font-semibold">{bid.contractors?.company_name}</p>
+                      <p className="text-sm text-muted-foreground">{bid.contractors?.contact_person} · {bid.contractors?.email}</p>
+                      <p className="text-lg font-bold text-[#5664d2] mt-2">₱{bid.bid_amount?.toLocaleString()}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {bid.is_winning_bid ? (
+                        <span className="badge-soft-success flex items-center gap-1">
+                          <Trophy size={12} /> Winner
+                        </span>
+                      ) : (
+                        <input
+                          type="radio"
+                          name="winner"
+                          value={bid.id}
+                          checked={selectedWinnerBidId === bid.id}
+                          onChange={() => setSelectedWinnerBidId(bid.id)}
+                          style={{ width: 16, height: 16, cursor: 'pointer' }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {!bids.some(b => b.is_winning_bid) && (
+            <Button
+              onClick={handleAwardContract}
+              disabled={loading || !selectedWinnerBidId}
+              style={{ backgroundColor: '#1cbb8c', color: '#fff', border: 'none' }}
+            >
+              {loading ? 'Awarding...' : 'Award Contract'}
+            </Button>
           )}
-
-          {success && (
-            <Alert className="border-green-200 bg-green-50">
-              <Check className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
-                Contract awarded successfully! Redirecting...
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {bids.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">No bids received yet</p>
-          ) : (
-            <div className="space-y-4">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/50">
-                    <tr>
-                      <th className="text-left p-4 font-semibold text-foreground">Select</th>
-                      <th className="text-left p-4 font-semibold text-foreground">Contractor</th>
-                      <th className="text-left p-4 font-semibold text-foreground">Contact</th>
-                      <th className="text-left p-4 font-semibold text-foreground">Bid Amount</th>
-                      <th className="text-left p-4 font-semibold text-foreground">vs Budget</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bids.map((bid) => {
-                      const difference = project.approved_budget_amount - bid.bid_amount;
-                      const percentDiff = ((difference / project.approved_budget_amount) * 100).toFixed(1);
-
-                      return (
-                        <tr key={bid.id} className="border-b border-border hover:bg-muted/50">
-                          <td className="p-4">
-                            <input
-                              type="radio"
-                              name="winner"
-                              value={bid.id}
-                              checked={selectedWinnerBidId === bid.id}
-                              onChange={() => setSelectedWinnerBidId(bid.id)}
-                              disabled={loading}
-                            />
-                          </td>
-                          <td className="p-4 text-foreground font-medium">
-                            {bid.contractors.company_name}
-                          </td>
-                          <td className="p-4 text-muted-foreground text-xs">
-                            <div>{bid.contractors.contact_person}</div>
-                            <div>{bid.contractors.email}</div>
-                          </td>
-                          <td className="p-4 text-foreground font-semibold">
-                            PHP {bid.bid_amount.toLocaleString('en-PH')}
-                          </td>
-                          <td className="p-4">
-                            {difference >= 0 ? (
-                              <Badge className="bg-green-100 text-green-800">
-                                -{percentDiff}%
-                              </Badge>
-                            ) : (
-                              <Badge variant="destructive">
-                                +{Math.abs(percentDiff)}%
-                              </Badge>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex gap-4 pt-6 border-t border-border">
-                <Button
-                  onClick={handleAwardContract}
-                  disabled={loading || success || !selectedWinnerBidId}
-                  className="flex-1"
-                >
-                  {loading ? 'Awarding...' : 'Award Contract'}
-                </Button>
-                <Button variant="outline" onClick={() => router.back()}>
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </>
+      )}
     </div>
   );
 }

@@ -2,207 +2,93 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Check } from 'lucide-react';
-import { Label } from '@/components/ui/label';
 
-interface Project {
-  id: string;
-  title: string;
-  barangay: string;
-  approved_budget_amount: number;
-  status: string;
+
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
+
+// TODO: Replace with FastAPI endpoint calls
+// Example: POST /api/bid-invitations, PATCH /api/projects/{id} { status: 'Open_For_Bidding' }
+
+interface BidInvitationFormProps {
+  project: any;
+  userId: string;
 }
 
-export function BidInvitationForm({ project, userId }: { project: Project; userId: string }) {
-  const [title, setTitle] = useState(project.title);
+export function BidInvitationForm({ project, userId }: BidInvitationFormProps) {
+  const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [requirements, setRequirements] = useState('');
   const [bidOpeningDate, setBidOpeningDate] = useState('');
   const [bidClosingDate, setBidClosingDate] = useState('');
-  const [preBidDate, setPreBidDate] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [requirements, setRequirements] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-  const supabase = createClient();
+
+  const inputStyle = {
+    width: '100%', height: 38,
+    border: '1px solid #e8ecf4', borderRadius: 4,
+    padding: '0 12px', fontSize: 13.3, color: '#505d69',
+    backgroundColor: '#fff', outline: 'none',
+    boxSizing: 'border-box' as const,
+  };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setSuccess(false);
     setLoading(true);
-
+    // TODO: Replace with FastAPI endpoint
+    // Example: POST /api/bid-invitations { project_id, title, description, bid_opening_date, bid_closing_date, requirements }
     try {
-      if (!bidOpeningDate || !bidClosingDate) {
-        setError('Bid dates are required');
-        setLoading(false);
-        return;
-      }
-
-      // Create bid invitation
-      const { error: invitationError } = await supabase
-        .from('bid_invitations')
-        .insert({
-          project_id: project.id,
-          title,
-          description,
-          requirements,
-          bid_opening_date: bidOpeningDate,
-          bid_closing_date: bidClosingDate,
-          pre_bid_conference_date: preBidDate || null,
-          created_by: userId,
-        });
-
-      if (invitationError) {
-        setError(invitationError.message);
-        setLoading(false);
-        return;
-      }
-
-      // Update project status
-      const { error: updateError } = await supabase
-        .from('projects')
-        .update({ status: 'Open_For_Bidding' })
-        .eq('id', project.id);
-
-      if (updateError) {
-        setError(updateError.message);
-        setLoading(false);
-        return;
-      }
-
-      // Log action
-      await supabase.from('project_history').insert({
-        project_id: project.id,
-        changed_by: userId,
-        action_type: 'Bid_Invitation_Created',
-        old_status: project.status,
-        new_status: 'Open_For_Bidding',
-        change_details: { bid_opening_date: bidOpeningDate, bid_closing_date: bidClosingDate },
-      });
-
-      setSuccess(true);
-      setTimeout(() => {
-        router.push('/dashboard/bac');
-      }, 1500);
-    } catch (err) {
-      setError('An unexpected error occurred');
+      setError('Bid invitation creation via FastAPI not yet configured.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create Public Bid Invitation</CardTitle>
-        <CardDescription>{project.title}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-          {success && (
-            <Alert className="border-green-200 bg-green-50">
-              <Check className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
-                Bid invitation created successfully! Project is now open for bidding...
-              </AlertDescription>
-            </Alert>
-          )}
+      <div className="nz-card p-6 space-y-4">
+        <h4 className="font-semibold">Bid Invitation Details</h4>
 
+        <div>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>Invitation Title</label>
+          <input type="text" value={title} onChange={e => setTitle(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>Description</label>
+          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} style={{ ...inputStyle, height: 'auto', padding: '8px 12px' }} />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <div>
-            <Label htmlFor="title" className="text-foreground">Invitation Title</Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>Bid Opening Date</label>
+            <input type="date" value={bidOpeningDate} onChange={e => setBidOpeningDate(e.target.value)} required style={inputStyle} />
           </div>
-
           <div>
-            <Label htmlFor="description" className="text-foreground">Description</Label>
-            <Textarea
-              id="description"
-              placeholder="Describe the project and bidding requirements..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={4}
-              required
-            />
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>Bid Closing Date</label>
+            <input type="date" value={bidClosingDate} onChange={e => setBidClosingDate(e.target.value)} required style={inputStyle} />
           </div>
+        </div>
 
-          <div>
-            <Label htmlFor="requirements" className="text-foreground">Bid Requirements</Label>
-            <Textarea
-              id="requirements"
-              placeholder="List all technical and documentary requirements for bidders..."
-              value={requirements}
-              onChange={(e) => setRequirements(e.target.value)}
-              rows={4}
-              required
-            />
-          </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#343a40', marginBottom: 6 }}>Requirements</label>
+          <textarea value={requirements} onChange={e => setRequirements(e.target.value)} rows={4} style={{ ...inputStyle, height: 'auto', padding: '8px 12px' }} />
+        </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="preBidDate" className="text-foreground">Pre-Bid Conference Date (Optional)</Label>
-              <Input
-                id="preBidDate"
-                type="date"
-                value={preBidDate}
-                onChange={(e) => setPreBidDate(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="bidOpeningDate" className="text-foreground">Bid Opening Date</Label>
-              <Input
-                id="bidOpeningDate"
-                type="date"
-                value={bidOpeningDate}
-                onChange={(e) => setBidOpeningDate(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="bidClosingDate" className="text-foreground">Bid Closing Date</Label>
-            <Input
-              id="bidClosingDate"
-              type="date"
-              value={bidClosingDate}
-              onChange={(e) => setBidClosingDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="flex gap-4 pt-6 border-t border-border">
-            <Button
-              type="submit"
-              disabled={loading || success}
-              className="flex-1"
-            >
-              {loading ? 'Creating...' : 'Create & Publish Invitation'}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => router.back()}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+        <Button type="submit" disabled={loading} style={{ backgroundColor: '#5664d2', color: '#fff', border: 'none' }}>
+          {loading ? 'Creating...' : 'Create Bid Invitation'}
+        </Button>
+      </div>
+    </form>
   );
 }

@@ -1,9 +1,10 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { BidInvitationForm } from '@/components/bac/bid-invitation-form';
+
+// TODO: Replace with FastAPI endpoint call
+// Example: GET /api/projects/{id}
 
 export default async function CreateInvitationPage({
   params,
@@ -11,40 +12,28 @@ export default async function CreateInvitationPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Mock project data — replace with FastAPI fetch
+  const project: any = null;
 
-  if (!user) {
-    redirect('/auth/login');
-  }
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  // Allow BAC Secretariat and System Administrators
-  if (userProfile?.role !== 'BAC_Secretariat' && userProfile?.role !== 'System_Administrator') {
-    redirect('/dashboard');
-  }
-
-  const { data: project } = await supabase
-    .from('projects')
-    .select('*')
-    .eq('id', id)
-    .single();
-
-  if (!project || project.status !== 'Funded') {
-    redirect('/dashboard/bac');
+  if (!project) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Connect to FastAPI backend to load project data.</p>
+          <Link href="/dashboard/bac">
+            <Button variant="ghost" className="gap-2">
+              <ArrowLeft className="w-4 h-4" />
+              Back to Dashboard
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -54,15 +43,12 @@ export default async function CreateInvitationPage({
             <h1 className="text-2xl font-bold text-foreground">BuildTrack-LGU</h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{userProfile?.first_name} {userProfile?.last_name}</span>
             <Link href="/auth/logout">
               <Button variant="ghost" size="sm">Logout</Button>
             </Link>
           </div>
         </div>
       </header>
-
-      {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <Link href="/dashboard/bac">
           <Button variant="ghost" className="gap-2 mb-8">
@@ -70,14 +56,12 @@ export default async function CreateInvitationPage({
             Back to Dashboard
           </Button>
         </Link>
-
         <div className="max-w-4xl">
           <div className="mb-8">
             <h2 className="text-4xl font-bold text-foreground">Create Bid Invitation</h2>
             <p className="text-muted-foreground mt-2">{project.title}</p>
           </div>
-
-          <BidInvitationForm project={project} userId={user.id} />
+          <BidInvitationForm project={project} userId="demo-user" />
         </div>
       </main>
     </div>
