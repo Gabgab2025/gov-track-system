@@ -31,6 +31,8 @@ export default function LoginPage() {
 
     // Demo account bypass
     if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      // Set a demo session cookie so middleware allows access to protected routes
+      document.cookie = 'demo-session=1; path=/; max-age=86400; SameSite=Lax';
       router.push('/dashboard');
       return;
     }

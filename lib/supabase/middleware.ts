@@ -75,6 +75,11 @@ export async function updateSession(request: NextRequest) {
   );
 
   if (!user && !isPublicRoute) {
+    // Check for demo session cookie — allow access without real Supabase auth
+    const demoSession = request.cookies.get('demo-session');
+    if (demoSession?.value === '1') {
+      return supabaseResponse;
+    }
     // no user and not a public route, redirect to login
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
